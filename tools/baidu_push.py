@@ -9,6 +9,7 @@
   python tools/baidu_push.py <url1> <url2> ...  # 直接推指定 URL
   python tools/baidu_push.py --all              # 推 _posts 下全部文章(纠偏用,注意配额)
   python tools/baidu_push.py --dry-run [...]    # 只打印将要推送的 URL,不发请求
+  python tools/baidu_push.py --require-success <url>   # 接收数量不足时报错
 
 环境变量:
   SITE              站点,默认 https://xiaohang.site
@@ -151,7 +152,11 @@ def push(urls, dry_run=False):
         print('未设置 BAIDU_PUSH_TOKEN,跳过百度推送')
         return False
     data = '\n'.join(urls).encode('utf-8')
-    api = 'http://data.zz.baidu.com/urls?' + urllib.parse.urlencode({'site': SITE, 'token': TOKEN})
+    if not re.fullmatch(r'https?://[a-zA-Z0-9.-]+', SITE):
+        print('::warning::SITE 必须与百度后台登记的站点地址一致')
+        return False
+    # 百度接口直接读取 site 参数。转义 :// 会触发 site init fail。
+    api = 'http://data.zz.baidu.com/urls?site=' + SITE + '&token=' + urllib.parse.quote(TOKEN, safe='')
     req = urllib.request.Request(api, data=data,
                                  headers={'Content-Type': 'text/plain'})
     try:
