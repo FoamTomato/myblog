@@ -197,7 +197,8 @@ def html_to_markdown_post(src, key, default_date):
     body = re.sub(r'\n{3,}', '\n\n', body).strip()
 
     fm = ['---', f'title: {_yaml_escape(title)}',
-          f'date: {pub} 00:00:00', 'categories:', '  - 技术随笔']
+          f'date: {pub} 00:00:00', 'categories:',
+          f'  - {guess_category(title, tags, body)}']
     if tags:
         fm.append('tags:')
         fm += [f'  - {_yaml_escape(t)}' for t in tags]
@@ -205,6 +206,134 @@ def html_to_markdown_post(src, key, default_date):
         fm.append(f'description: {_yaml_escape(description)}')
     fm.append('---')
     return '\n'.join(fm) + '\n\n' + body + '\n'
+
+
+# ────────────────────────────────────────────────────────────────
+# front-matter 规范化(两个分支共用:.html 转出的稿 与 COS 直接放的 .md)
+#
+# 必须在文件名 target 定下来之后才能跑:permalink 的末段 slug 要与文件名 stem
+# 一致(推送脚本 tools/baidu_push.py 靠这个对应关系推导 URL)。
+# 缺 permalink 的后果是文章掉回 _config.yml 的日期式兜底 URL,与全站分类式
+# URL 方案分裂,搜索引擎判重复内容 —— 已真实发生过 2 次。
+# 约束见 .harness/rules/redlines/project/post-frontmatter.md(P-BLOG-01)
+# ────────────────────────────────────────────────────────────────
+
+# 中文分类 -> 英文 slug,必须与 _config.yml 的 category_map 逐字一致
+CATEGORY_SLUG = {
+    'AI与大模型': 'ai-llm',
+    'AI编程工具': 'ai-coding',
+    'Java新特性': 'java',
+    '性能优化': 'performance',
+    '数据库': 'database',
+    '中间件与架构': 'architecture',
+    '工程实践': 'engineering',
+    '前端开发': 'frontend',
+    '技术随笔': 'notes',
+}
+
+# 关键词 -> 分类,按特异性从高到低匹配(命中即停)
+CATEGORY_RULES = [
+    ('AI编程工具', r'cursor|copilot|claude\s*code|ai\s*编程|编程助手|vibe\s*coding'),
+    ('AI与大模型', r'\bllm\b|大模型|langchain|spring\s*ai|\brag\b|向量数据库|milvus|'
+                   r'\bmcp\b|openai|ollama|embedding|提示词|prompt'),
+    ('Java新特性', r'java\s*\d+|jdk\s*\d+|虚拟线程|project\s*loom|新特性|lambda|'
+                   r'stream\s*api|模式匹配|record\b'),
+    ('数据库', r'mysql|redis|postgres|数据库|分库分表|sql|索引优化|事务隔离|sharding'),
+    ('中间件与架构', r'架构|中间件|netty|kafka|rocketmq|微服务|分布式|xxl-?job|'
+                     r'消息队列|注册中心|网关'),
+    ('性能优化', r'性能|调优|优化|\bp99\b|\bp95\b|内存|\bgc\b|吞吐|压测'),
+    ('前端开发', r'前端|vue|react|css|小程序|浏览器|typescript|javascript'),
+    ('工程实践', r'工程|实践|工具类|注解|\baop\b|spring\s*boot|设计模式|重构|单元测试'),
+]
+
+
+def guess_category(title, tags, body):
+    """按标题/标签/正文关键词推断中文分类,推不出落「技术随笔」。
+
+    不再无条件硬编码「技术随笔」:分类错会让文章的 URL 前缀与内容不符,
+    也让分类页失去聚合意义(P-BLOG-02)。
+    """
+    hay = ' '.join([title or ''] + list(tags or []) + [(body or '')[:2000]]).lower()
+    for cat, pattern in CATEGORY_RULES:
+        if re.search(pattern, hay, re.I):
+            return cat
+    return '技术随笔'
+
+
+def _split_fm(text):
+    """拆出 (front-matter 文本, 正文)。没有 front-matter 时返回 (None, 全文)。"""
+    m = re.match(r'^---\n(.*?)\n---\n?', text, re.S)
+    if not m:
+        return None, text
+    return m.group(1), text[m.end():]
+
+
+def _first_paragraph(body):
+    """正文里第一个像正文的段落(跳过图片/ALT 行/标题/引用/代码块)。"""
+    for raw in re.split(r'\n\s*\n', body):
+        p = raw.strip()
+        if not p or p.startswith(('#', '>', '```', '|', '-', '*', '!')):
+            continue
+        if re.match(r'^\*\*ALT', p, re.I):
+            continue
+        p = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', p)      # 去图片
+        p = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', p)  # 链接留文字
+        p = re.sub(r'[*`_>#]', '', p).strip()
+        if len(p) >= 40:
+            return p
+    return ''
+
+
+def normalize_frontmatter(text, stem):
+    """补齐 front-matter 的 permalink / categories / description 三项后返回新文本。
+
+    已有的字段一律不覆盖 —— COS 上游若已写对,这里不该改它。
+    """
+    fm, body = _split_fm(text)
+    if fm is None:
+        return text  # 没有 front-matter 的对象不是文章,原样放行
+    lines = fm.split('\n')
+
+    def has(field):
+        return re.search(rf'^{field}\s*:', fm, re.M) is not None
+
+    title = ''
+    tm = re.search(r'^title:\s*["\']?(.+?)["\']?\s*$', fm, re.M)
+    if tm:
+        title = tm.group(1).strip()
+    tags = re.findall(r'^\s+-\s*(.+?)\s*$', fm, re.M)
+
+    # 1) categories:缺失才补
+    category = None
+    cm = re.search(r'^categories:\s*\n\s+-\s*(.+?)\s*$', fm, re.M)
+    if cm:
+        category = cm.group(1).strip()
+    elif re.search(r'^categories:\s*(.+)$', fm, re.M):
+        category = re.search(r'^categories:\s*(.+)$', fm, re.M).group(1).strip()
+    if not category:
+        category = guess_category(title, tags, body)
+        lines += ['categories:', f'  - {category}']
+
+    # 2) permalink:缺失才补,末段 slug 必须等于文件名 stem
+    if not has('permalink'):
+        slug = CATEGORY_SLUG.get(category, 'notes')
+        lines.append(f'permalink: {slug}/{stem}/')
+
+    # 3) description:缺失或过短(< 50 字)时从正文首段截取
+    desc_m = re.search(r'^description:\s*(.*)$', fm, re.M)
+    cur_desc = (desc_m.group(1).strip().strip('"\'') if desc_m else '')
+    if len(cur_desc) < 50:
+        para = _first_paragraph(body)
+        if para:
+            new_desc = para[:150].rstrip('，,。;；、 ')
+            if len(new_desc) >= 50:
+                if desc_m:
+                    lines = [f'description: {_yaml_escape(new_desc)}'
+                             if re.match(r'^description\s*:', l) else l for l in lines]
+                else:
+                    lines.append(f'description: {_yaml_escape(new_desc)}')
+
+    return '---\n' + '\n'.join(lines) + '\n---\n' + body
 
 
 def existing_index():
@@ -327,6 +456,10 @@ def main():
             fn = safe_filename(key, title, ex_names)
             target = fn
             ex_names.add(fn)
+
+        # front-matter 规范化必须放在 target 定下来之后:permalink 末段要等于文件名 stem。
+        # body_sha256 只对正文算 hash(不含 front-matter),所以补字段不影响上面的去重判定。
+        text = normalize_frontmatter(text, os.path.splitext(target)[0])
 
         open(os.path.join(POSTS_DIR, target), 'w', encoding='utf-8').write(text)
         ex_hashes.add(h)

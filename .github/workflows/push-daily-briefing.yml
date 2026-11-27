@@ -1,0 +1,36 @@
+name: Push AI and technology daily briefing to Baidu
+
+on:
+  schedule:
+    # UTC 18:17 = 北京时间 02:17，等日报发布后再推送。
+    - cron: '17 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit the published Chinese briefing
+        env:
+          BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+        run: |
+          set -euo pipefail
+          day="$(TZ=Asia/Shanghai date -d yesterday +%F)"
+          url="https://xiaohang.site/zh/daily/$day-ai-tech-digest/"
+          page="$(mktemp)"
+          trap 'rm -f "$page"' EXIT
+          status="$(curl -sS --retry 2 --retry-max-time 45 --max-time 15 -o "$page" -w '%{http_code}' "$url")"
+          if [[ "$status" == 404 ]]; then
+            echo "No published briefing for $day"
+            exit 0
+          fi
+          if [[ "$status" != 200 ]] || ! grep -Fq "<link rel=\"canonical\" href=\"$url\">" "$page" ||
+              grep -Fq 'content="noindex,follow"' "$page"; then
+            echo "::error::Daily briefing failed the public URL check (HTTP $status)"
+            exit 1
+          fi
+          python3 tools/baidu_push.py --require-success "$url"

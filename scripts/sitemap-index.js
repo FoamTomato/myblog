@@ -7,10 +7,15 @@
  * 产物:
  *   sitemap.xml            <- sitemapindex,指向 sitemap-<year>.xml
  *   sitemap-<year>.xml     <- 该年文章 + (最新年份额外含 分类/标签/静态页)
- *   baidusitemap.xml       <- 百度 sitemapindex
- *   baidusitemap-<year>.xml<- 百度子图(仅文章,无 changefreq/priority)
+ *   baidusitemap.xml       <- 百度专用:**扁平 urlset**(不是索引型!)
  *
  * 注:Bing 用与谷歌相同的标准 sitemap.xml,不单独产 bing 图(避免冗余副本)。
+ *
+ * 百度为什么必须用扁平图:百度搜索资源平台**不支持索引型 sitemap**
+ * (<sitemapindex>),提交索引型文件百度不会展开抓取,等于整份 sitemap 失效。
+ * 这里曾按 Google 的形态给百度也产索引型 + 年份子图,导致百度侧 sitemap 长期无效。
+ * 本站 91 篇远低于百度单文件 50000 条 / 10MB 上限,不需要分片。
+ * 依据见 .harness/wiki/seo-baidu.md 第 4.2 节。
  *
  * 增量语义:索引里每个子图的 <lastmod> = 该子图内最新的文章时间
  * (真实发布日 date 为准,有手写 updated 且更晚时取 updated)。
@@ -26,7 +31,6 @@ hexo.extend.generator.register('sitemap_index', function (locals) {
   const indexPath = opt.index || 'sitemap.xml'
   const childTpl = opt.child || 'sitemap-{year}.xml'
   const baiduIndexPath = opt.baidu_index || 'baidusitemap.xml'
-  const baiduChildTpl = opt.baidu_child || 'baidusitemap-{year}.xml'
   const includeTags = opt.include_tags !== false
   const includeCategories = opt.include_categories !== false
   const includePages = opt.include_pages !== false
@@ -143,7 +147,7 @@ hexo.extend.generator.register('sitemap_index', function (locals) {
   const routes = []
   const years = Object.keys(byYear).sort() // 升序,索引里旧->新
   const googleChildren = []
-  const baiduChildren = []
+  const baiduEntries = [] // 百度扁平图:全部条目汇总到一份
 
   years.forEach((year) => {
     // 谷歌子图:该年文章 + (若是最新年)额外页
@@ -157,16 +161,19 @@ hexo.extend.generator.register('sitemap_index', function (locals) {
       .map((e) => e.lastmodISO).filter(Boolean).sort().pop()
     googleChildren.push({ path: childPath, lastmod: ymd(gLast) })
 
-    // 百度子图:仅该年文章,无 changefreq/priority
-    const bChildPath = baiduChildTpl.replace('{year}', year)
-    routes.push({ path: bChildPath, data: renderUrlset(byYear[year], { withMeta: false }) })
-    const bLast = byYear[year]
-      .map((e) => e.lastmodISO).filter(Boolean).sort().pop()
-    baiduChildren.push({ path: bChildPath, lastmod: ymd(bLast) })
+    // 百度:不分片,先汇总
+    baiduEntries.push(...byYear[year])
   })
 
+  // 百度图也带上首页与分类页:百度 spider 依赖列表页遍历站点,
+  // 这些页面进图对百度的发现帮助比对 Google 更大(Google 侧已通过年份子图带上)
+  if (extra.length) baiduEntries.push(...extra)
+
+  // 日报由采集服务发布到站点根目录，覆盖三种语言的 URL。
+  googleChildren.push({ path: 'sitemap-briefings.xml' })
   routes.push({ path: indexPath, data: renderIndex(googleChildren) })
-  routes.push({ path: baiduIndexPath, data: renderIndex(baiduChildren) })
+  // 百度专用:扁平 urlset,不带 changefreq/priority(百度忽略这两个字段)
+  routes.push({ path: baiduIndexPath, data: renderUrlset(baiduEntries, { withMeta: false }) })
 
   return routes
 })

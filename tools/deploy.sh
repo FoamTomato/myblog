@@ -17,8 +17,27 @@ echo "==> hexo clean && generate"
 npx hexo clean
 npx hexo generate
 
+echo "==> 校验产物完整性(hexo-theme-butterfly 偶发并发渲染竞态会生成 0 字节 html)"
+for attempt in 1 2; do
+  empty_html="$(find public -name "index.html" -size 0)"
+  if [ -z "$empty_html" ]; then
+    break
+  fi
+  echo "!! 发现空文件,重新 generate 重试 (attempt ${attempt}):"
+  echo "$empty_html"
+  npx hexo clean
+  npx hexo generate
+done
+empty_html="$(find public -name "index.html" -size 0)"
+if [ -n "$empty_html" ]; then
+  echo "!! 仍有空文件,中止发布,请手动排查:"
+  echo "$empty_html"
+  exit 1
+fi
+
 echo "==> rsync public/ -> root@${HOST}:${TARGET}"
 rsync -az --delete \
+  --exclude='/zh/' --exclude='/en/' --exclude='/zh-hant/' --exclude='/briefings/' --exclude='/sitemap-briefings.xml' \
   -e "ssh -o ConnectTimeout=15" \
   public/ "root@${HOST}:${TARGET}"
 

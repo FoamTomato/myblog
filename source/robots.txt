@@ -1,11 +1,21 @@
+# /css/ 与 /js/ 已放开:Google 要抓到 CSS/JS 才能渲染页面并判断内容与移动友好性,
+# 屏蔽渲染资源会让 Googlebot 看到残缺页面(官方明确要求不要屏蔽)。
+#
+# /page/ 的 Disallow 保留 —— 实测结论,不是想当然:
+# 从首页做 BFS(严格遵守 robots)可达 91/91 篇文章,最大点击深度 3;
+# 因为 /archives/page/N/ 与 /categories/<slug>/page/N/ 都不在 /page/ 前缀内,
+# 两条路径各自都能枚举全部文章。放开 /page/ 的内链收益实测为 0 篇,
+# 代价是多 9 个近重复列表页占抓取配额(Bing 已报"抓取能力受限"),故不放开。
+# 真正需要控制的薄内容(297 个标签页)用 meta robots noindex,follow 处理
+# (见 scripts/thin-page-noindex.js),不用 Disallow —— Disallow 会连出链一起切断。
+# 详见 .harness/rules/redlines/project/seo-invariants.md P-SEO-02
 User-agent: *
 Allow: /
-Disallow: /js/
-Disallow: /css/
 Disallow: /fonts/
 Disallow: /vendors/
 Disallow: /page/
 
 Sitemap: https://xiaohang.site/sitemap.xml
 Sitemap: https://xiaohang.site/baidusitemap.xml
+Sitemap: https://xiaohang.site/sitemap-briefings.xml
 Sitemap: https://xiaohang.site/skills/sitemap.xml

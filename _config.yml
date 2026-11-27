@@ -5,8 +5,11 @@
 # Site
 title: 喵喵鱼塘
 subtitle: ''
-description: ''
-keywords:
+# 站点级 description 是首页/归档/分类/标签页的 meta description 兜底
+# (这些页面没有自己的 description),留空会让它们完全没有 description ——
+# Bing 会直接判定"descriptions too short"。改动见 .harness/rules/redlines/project/seo-invariants.md P-SEO-04
+description: '喵喵鱼塘是一个中文后端技术博客,记录 Java 新特性、MySQL 与数据库优化、中间件与架构设计、性能调优、AI 大模型应用与 AI 编程工具的实践笔记与踩坑复盘。'
+keywords: Java,MySQL,数据库优化,分库分表,Redis,中间件,架构设计,性能优化,Spring,AI大模型,AI编程,后端开发
 author: Foam🍅
 language: zh-CN
 timezone: ''
@@ -28,7 +31,11 @@ archive_dir: archives
 category_dir: categories
 code_dir: downloads/code
 i18n_dir: :lang
+# 搜索引擎验证文件必须原样输出:不跳过渲染时,主题会把 source/baidu_verify_*.html
+# (内容只有一行验证码)包成 18KB 完整页面,标题与首页重复 —— 既是薄内容、
+# 又给 GSC 贡献"重复网页"信号,还让验证码变成页面正文。
 skip_render:
+  - 'baidu_verify_*.html'
 
 # Writing
 new_post_name: :title.md
@@ -109,14 +116,15 @@ search:
   content: true
 
 # Sitemap 索引结构 (自定义生成器 scripts/sitemap-index.js)
-#   主索引 sitemap.xml -> 按年份分片的子图 sitemap-<year>.xml
-#   百度专用 baidusitemap.xml 同结构 -> baidusitemap-<year>.xml
+#   主索引 sitemap.xml -> 按年份分片的子图 sitemap-<year>.xml   (Google / Bing)
+#   百度专用 baidusitemap.xml = 扁平 urlset,不分片、不用索引型
+#     百度不支持索引型 sitemap(<sitemapindex>),提交索引型等于整份失效;
+#     本站 91 篇远低于百度单文件 50000 条/10MB 上限。见 .harness/wiki/seo-baidu.md 4.2
 sitemap_index:
   # 索引/子图输出路径模板,{year} 会被替换
   index: sitemap.xml
   child: sitemap-{year}.xml
   baidu_index: baidusitemap.xml
-  baidu_child: baidusitemap-{year}.xml
   # 不做 Bing 专用图:Bing 用与谷歌相同的标准 sitemap.xml,在 Bing 后台直接提交
   # https://xiaohang.site/sitemap.xml 即可,无需冗余副本
   # 是否把 分类页/标签页 也纳入(归到最新年份的子图)

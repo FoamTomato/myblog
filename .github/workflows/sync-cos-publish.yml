@@ -78,6 +78,7 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           rsync -az --delete \
+            --exclude='/zh/' --exclude='/en/' --exclude='/zh-hant/' --exclude='/briefings/' --exclude='/sitemap-briefings.xml' \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
             public/ root@${HOST}:/var/lib/docker/volumes/opt_hexo-public/_data/
           echo "Deployed. Verifying..."

@@ -1,9 +1,12 @@
 ---
-title: "Java Virtual Threads (Project Loom) Complete Guide: Principles, Usage, and Performance Benchmarks"
+title: "Java 虚拟线程（Project Loom）完全指南：原理、用法与性能基准测试"
 date: 2026-07-13 00:00:00
 categories:
-  - 技术随笔
+  - Java新特性
 description: 本文系统讲解Java虚拟线程（Project Loom / JDK 21 GA）的原理、创建方式、Spring Boot集成、性能基准测试及常见陷阱（Pinning、ThreadLocal、CPU密集误区），面向Java后端开发者。核心结论：虚拟线程是I/O密集型高并发场景下平台线程与响应式编程的最优平衡，Spring Boot 3.2+项目一行配置即可启用，迁移成本极低、收益显著。
+permalink: java/java-virtual-threads-project-loom-complete-guide/
+redirect_from:
+  - "2026/07/13/java-virtual-threads-project-loom-complete-guide/"
 ---
 
 ![Java Virtual Threads Project Loom Complete Guide Cover](https://seo-resouce.pandaclaws.ai/ai-generated-pro/20260702/java-virtual-threads-project-loom-complete-guide.png?v=1782972092)  
