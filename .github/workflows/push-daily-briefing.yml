@@ -2,35 +2,71 @@ name: Push AI and technology daily briefing to Baidu
 
 on:
   schedule:
-    # UTC 18:17 = 北京时间 02:17，等日报发布后再推送。
-    - cron: '17 18 * * *'
+    # 北京时间 02:17 推送，06:17 补试尚未接收的同一期。
+    - cron: '17 18,22 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: baidu-chinese-daily-briefing
+  cancel-in-progress: false
 
 jobs:
   push:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Select the newly published edition
+        id: edition
+        run: |
+          day="$(TZ=Asia/Shanghai date -d yesterday +%F)"
+          if [[ "$day" < 2026-11-29 ]]; then
+            echo "Edition predates the incremental rollout"
+          else
+            echo "date=$day" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Check for a receipt for this edition
+        if: steps.edition.outputs.date != ''
+        id: receipt
+        uses: actions/cache/restore@v4
+        with:
+          key: baidu-daily-receipt-${{ steps.edition.outputs.date }}
+          path: ${{ runner.temp }}/baidu-daily-receipt
       - name: Submit the published Chinese briefing
+        if: steps.edition.outputs.date != '' && steps.receipt.outputs.cache-hit != 'true'
+        id: push
         env:
+          BRIEFING_DATE: ${{ steps.edition.outputs.date }}
           BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
         run: |
           set -euo pipefail
-          day="$(TZ=Asia/Shanghai date -d yesterday +%F)"
-          url="https://xiaohang.site/zh/daily/$day-ai-tech-digest/"
-          page="$(mktemp)"
-          trap 'rm -f "$page"' EXIT
-          status="$(curl -sS --retry 2 --retry-max-time 45 --max-time 15 -o "$page" -w '%{http_code}' "$url")"
+          url="https://xiaohang.site/zh/daily/$BRIEFING_DATE-ai-tech-digest/"
+          work="$(mktemp -d)"
+          trap 'rm -r "$work"' EXIT
+          status="$(curl -sS --retry 2 --retry-max-time 45 --max-time 15 -o "$work/page.html" -w '%{http_code}' "$url")"
           if [[ "$status" == 404 ]]; then
-            echo "No published briefing for $day"
+            echo "No published briefing for $BRIEFING_DATE"
             exit 0
           fi
-          if [[ "$status" != 200 ]] || ! grep -Fq "<link rel=\"canonical\" href=\"$url\">" "$page" ||
-              grep -Fq 'content="noindex,follow"' "$page"; then
+          if [[ "$status" != 200 ]] || ! grep -Fq "<link rel=\"canonical\" href=\"$url\">" "$work/page.html" ||
+              grep -Fq 'content="noindex,follow"' "$work/page.html"; then
             echo "::error::Daily briefing failed the public URL check (HTTP $status)"
             exit 1
           fi
+          curl -fsS --retry 2 --retry-max-time 45 --max-time 15 \
+            https://xiaohang.site/baidusitemap.xml -o "$work/sitemap.xml"
+          if ! grep -Fq "<loc>$url</loc>" "$work/sitemap.xml"; then
+            echo "::error::The daily briefing is missing from the Baidu sitemap"
+            exit 1
+          fi
           python3 tools/baidu_push.py --require-success "$url"
+          printf '%s\n' "$url" > "$RUNNER_TEMP/baidu-daily-receipt"
+          echo "accepted=1" >> "$GITHUB_OUTPUT"
+      - name: Save the accepted URL for retries
+        if: steps.push.outputs.accepted == '1'
+        uses: actions/cache/save@v4
+        with:
+          key: baidu-daily-receipt-${{ steps.edition.outputs.date }}
+          path: ${{ runner.temp }}/baidu-daily-receipt

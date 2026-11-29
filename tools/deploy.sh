@@ -9,6 +9,7 @@ set -euo pipefail
 
 HOST="${DEPLOY_HOST:-117.72.182.195}"
 TARGET="/var/lib/docker/volumes/opt_hexo-public/_data/"
+BAIDU_SYNC="/opt/miaomiao-intelligence/current/scripts/sync-blog-baidu-sitemap.py"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 cd "$ROOT"
@@ -36,10 +37,15 @@ if [ -n "$empty_html" ]; then
 fi
 
 echo "==> rsync public/ -> root@${HOST}:${TARGET}"
+test -s public/baidusitemap.xml
+ssh -o ConnectTimeout=15 "root@${HOST}" "test -r '$BAIDU_SYNC'"
 rsync -az --delete \
   --exclude='/zh/' --exclude='/en/' --exclude='/zh-hant/' --exclude='/briefings/' --exclude='/sitemap-briefings.xml' \
+  --exclude='/baidusitemap.xml' --exclude='/.baidusitemap-*' \
   -e "ssh -o ConnectTimeout=15" \
   public/ "root@${HOST}:${TARGET}"
+ssh -o ConnectTimeout=15 "root@${HOST}" \
+  "/usr/bin/python3 '$BAIDU_SYNC' '$TARGET' --base-stdin" < public/baidusitemap.xml
 
 echo "==> verify live"
 curl -sI "https://xiaohang.site/?_cb=$(date +%s)" | grep -i last-modified || true
