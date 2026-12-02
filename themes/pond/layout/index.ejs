@@ -6,9 +6,10 @@
   </section>
 <% } else { %>
   <div class="pond-home">
-    <section class="pond-scene" aria-labelledby="pond-title" data-pond-scene data-renderer="<%- pond_asset('/js/pond-canvas.js') %>">
+    <section class="pond-scene" aria-labelledby="pond-title" aria-describedby="pond-scene-description" data-pond-scene data-renderer="<%- pond_asset('/js/pond-canvas.js') %>">
+      <span id="pond-scene-description" hidden>锦鲤游过荷叶，青蛙和蜻蜓触水时会泛起涟漪。可以点水面或使用投喂按钮与鱼塘互动。</span>
       <div class="pond-scene-media" aria-hidden="true">
-        <img class="pond-water-photo" src="<%= url_for('/img/pond-atlas.webp') %>" alt="" fetchpriority="high" decoding="async">
+        <img class="pond-water-photo" src="<%= pond_asset('/img/pond-atlas.webp') %>" alt="" fetchpriority="high" decoding="async">
         <canvas class="pond-water-surface"></canvas>
         <div class="pond-water-glimmer"></div>
       </div>

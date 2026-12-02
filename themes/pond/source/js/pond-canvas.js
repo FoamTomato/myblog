@@ -1,3 +1,7 @@
+import { createPondWildlife } from './pond-wildlife.js';
+import { createWaterSurface } from './pond-water.js';
+import { finishKoiCel } from './pond-ink.js';
+
 // Paint a layered cel-animation pond. Only the spine, surface light and interactions change per frame.
 export function createCanvasPond(canvas, fish) {
   const ctx = canvas.getContext('2d', { alpha: false });
@@ -7,6 +11,8 @@ export function createCanvasPond(canvas, fish) {
     height = 1,
     worldW = 1,
     worldH = 1;
+  const wildlife = createPondWildlife();
+  const water = createWaterSurface();
   const tau = 2 * Math.PI;
   const sprites = new Map();
   let pondBed = null,
@@ -205,6 +211,7 @@ export function createCanvasPond(canvas, fish) {
       bodyCtx.fill(shape(0.3 * side));
       return { cel, x, y, hingeX: w * 0.803, hingeY: (a + b) * 0.5, side };
     });
+    finishKoiCel(body, style);
     return { sprite: body, shadow, fins };
   }
   function loadImage(src, ready) {
@@ -239,7 +246,7 @@ export function createCanvasPond(canvas, fish) {
         )
       );
   }
-  const ready = Promise.all(assets);
+  const ready = Promise.all([...assets,wildlife.ready]);
   const strips = 20,
     spine = new Float64Array(strips + 1);
   function paintFish(f, index, time, unit) {
@@ -373,25 +380,12 @@ export function createCanvasPond(canvas, fish) {
     previousFood = food;
     painted = true;
     const unit = height / worldH;
+    wildlife.update(time, rings);
     ctx.drawImage(bed, 0, 0, width, height);
+    water.drawRefraction(ctx, bed, time, worldW, worldH, rings, wildlife.waves);
     for (let i = 0; i < fish.length; i++) paintFish(fish[i], i, time, unit);
-    // Short, tapered reflection marks breathe independently over the shallows.
-    // The outer edges remain open like ink lines on an animation background.
-    for (let i = 0; i < 9; i++) {
-      const cycle = (time * (0.12 + 0.007 * (i % 3)) + i * 0.309) % 1;
-      const glow = Math.sin(cycle * Math.PI) ** 3;
-      const x = width * (0.16 + 0.79 * ((i * 0.382 + 0.24) % 1)) + 7 * cycle;
-      const y =
-        height * (0.075 + 0.83 * ((i * 0.619 + 0.39) % 1)) +
-        2.5 * Math.sin(time * 0.63 + i);
-      const span = Math.min(width * 0.029, 23) * (0.3 + glow);
-      ctx.fillStyle = 'rgba(202,236,204,' + 0.22 * glow + ')';
-      ctx.beginPath();
-      ctx.moveTo(x - span, y);
-      ctx.quadraticCurveTo(x, y - 2.7, x + span, y - 0.6);
-      ctx.quadraticCurveTo(x, y - 0.7, x - span, y);
-      ctx.fill();
-    }
+    wildlife.drawUnder(ctx);
+    water.draw(ctx, time, worldW, worldH, rings, wildlife.waves, fish);
     ctx.lineWidth = 1.05;
     for (const crumb of food) {
       const x = (crumb.x / worldW + 0.5) * width,
@@ -420,63 +414,9 @@ export function createCanvasPond(canvas, fish) {
       );
       ctx.fill();
     }
-    for (const r of rings) {
-      const age = time - r.at;
-      if (age < 0 || age > 5) continue;
-      ctx.strokeStyle =
-        'rgba(225,236,209,' +
-        0.31 * (r.strength ?? 1) * Math.exp(-age * 1.25) +
-        ')';
-      if (r.heading != null) {
-        const reach = unit * (0.065 + age * 0.54);
-        ctx.save();
-        ctx.translate(
-          (r.x / worldW + 0.5) * width,
-          (r.z / worldH + 0.5) * height
-        );
-        ctx.rotate(r.heading);
-        for (const side of [-1, 1]) {
-          ctx.beginPath();
-          ctx.moveTo(-reach * 0.12, side * reach * 0.14);
-          ctx.quadraticCurveTo(
-            -reach * 0.39,
-            side * reach * 0.53,
-            -reach,
-            side * reach * 0.67
-          );
-          ctx.stroke();
-        }
-        ctx.restore();
-        continue;
-      }
-      ctx.beginPath();
-      ctx.ellipse(
-        (r.x / worldW + 0.5) * width,
-        (r.z / worldH + 0.5) * height,
-        Math.max(1, age * 0.95 * unit),
-        Math.max(1, age * 0.9 * unit),
-        -0.13,
-        0,
-        tau
-      );
-      ctx.stroke();
-      if ((r.strength ?? 1) > 0.6 && age > 0.13) {
-        const radius = (age - 0.12) * 0.86 * unit;
-        ctx.beginPath();
-        ctx.ellipse(
-          (r.x / worldW + 0.5) * width,
-          (r.z / worldH + 0.5) * height,
-          radius,
-          radius * 0.91,
-          -0.13,
-          0.25,
-          2.58
-        );
-        ctx.stroke();
-      }
-    }
     // Repaint the transparent bank and lilies in front so a passing koi disappears beneath them.
     if (bank) cover(ctx, bank);
+    wildlife.drawOver(ctx);
   }
   return {
     resize(w, h, ww, wh, quality = 1) {
@@ -486,6 +426,8 @@ export function createCanvasPond(canvas, fish) {
       height = h;
       worldW = ww;
       worldH = wh;
+      water.resize(w,h);
+      wildlife.resize(w,h,ww,wh);
       ratio = Math.min(1.5, devicePixelRatio || 1, 1600 / w) * quality;
       canvas.width = Math.max(1, Math.round(w * ratio));
       canvas.height = Math.max(1, Math.round(h * ratio));
@@ -500,6 +442,7 @@ export function createCanvasPond(canvas, fish) {
     render,
     dispose() {
       disposed = true;
+      wildlife.dispose();
       pondBed = bank = null;
       sprites.clear();
       bed.width = bed.height = 1;
