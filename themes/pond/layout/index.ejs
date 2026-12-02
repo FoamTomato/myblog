@@ -6,7 +6,7 @@
   </section>
 <% } else { %>
   <div class="pond-home">
-    <section class="pond-scene" aria-labelledby="pond-title" data-pond-scene>
+    <section class="pond-scene" aria-labelledby="pond-title" data-pond-scene data-renderer="<%- pond_asset('/js/pond-canvas.js') %>">
       <div class="pond-scene-media" aria-hidden="true">
         <img class="pond-water-photo" src="<%= url_for('/img/pond-atlas.webp') %>" alt="" fetchpriority="high" decoding="async">
         <canvas class="pond-water-surface"></canvas>
