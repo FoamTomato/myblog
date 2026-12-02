@@ -18,7 +18,7 @@
     const setDark = dark => {
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
       themeButton.setAttribute('aria-pressed', String(dark));
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#172b26' : '#f6f4eb';
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#132f36' : '#d6e2e4';
     };
     setDark(document.documentElement.dataset.theme === 'dark');
     themeButton.hidden = false;

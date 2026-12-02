@@ -6,7 +6,7 @@
       <time datetime="<%= date_xml(entry.date) %>"><%= date(entry.date, grouped ? 'MM.DD' : 'YYYY.MM.DD') %></time>
       <a class="ledger-title" href="<%= url_for(entry.path) %>"><%= entry.title %></a>
       <% if (category) { %><a href="<%= url_for(category.path) %>" class="ledger-topic"><%= category.name %></a><% } %>
-      <span class="ledger-arrow" aria-hidden="true">↗</span>
+      <span class="ledger-arrow" aria-hidden="true"><svg class="pond-glyph" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><use href="#pond-glyph-away"></use></svg></span>
     </article>
   <% }); %>
 </div>

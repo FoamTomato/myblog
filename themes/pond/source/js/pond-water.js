@@ -1,644 +1,482 @@
-// All motion follows the pond's simulation clock, including periods spent offscreen.
-const TAU = 2 * Math.PI;
-const deep = '#0b4e54';
-const jade = '#66bbb2';
-const sky = '#a7ddd3';
-const sun = '#e3edcc';
-
-// A breeze arrives in irregular groups; each group has its own fetch, direction and shade.
-// Columns are position, reach, tilt, starting phase, period and number of companion crests.
-const wind = [
-  [0.16, 0.73, 0.105, -0.12, 0.27, 9.7, 1],
-  [0.34, 0.36, 0.108, -0.1, 0.62, 8.1, 2],
-  [0.57, 0.84, 0.139, -0.15, 0.2, 7.3, 2],
-  [0.72, 0.46, 0.108, -0.17, 0.51, 8.8, 2],
-  [0.42, 0.13, 0.079, -0.1, 0.34, 6.9, 1],
-  [0.86, 0.67, 0.092, -0.22, 0.79, 7.8, 2],
-  [0.46, 0.62, 0.083, -0.09, 0.81, 9.1, 1],
-  [0.77, 0.2, 0.082, -0.19, 0.06, 7.4, 2],
-  [0.22, 0.88, 0.07, -0.13, 0.92, 8.6, 1],
-  [0.57, 0.37, 0.081, -0.13, 0.08, 10.4, 1],
-];
-const pools = [
-  [0.6, 0.71, 0.075, 0.3],
-  [0.77, 0.61, 0.068, 1.8],
-  [0.56, 0.32, 0.061, 3.7],
-  [0.85, 0.86, 0.053, 5.1],
-];
-const empty = [];
-const clamp01 = (v) => Math.max(0, Math.min(1, v));
-
-// A brushstroke narrows to pointed ends instead of ending in round Canvas line caps.
-function blade(ctx, x, y, span, rise, weight, curl) {
-  ctx.beginPath();
-  ctx.moveTo(x, y);
-  ctx.bezierCurveTo(
-    x + 0.24 * span,
-    y + rise,
-    x + 0.52 * span,
-    y + rise + curl,
-    x + span,
-    y + curl
-  );
-  ctx.bezierCurveTo(
-    x + 0.56 * span,
-    y + rise + curl + weight,
-    x + 0.26 * span,
-    y + rise + weight,
-    x,
-    y
-  );
-  ctx.fill();
-}
-
-// Arc fragments have a thick sunward shoulder, a broken outer edge and a pointed tip.
-function crescent(ctx, cx, cy, rx, ry, start, sweep, weight) {
-  const half = sweep * 0.5,
-    mid = start + half,
-    end = start + sweep;
-  const control = 1 / Math.cos(half * 0.5);
-  const k1 = start + half * 0.5,
-    k2 = mid + half * 0.5;
-  const x0 = cx + rx * Math.cos(start),
-    y0 = cy + ry * Math.sin(start);
-  const ax = cx + rx * control * Math.cos(k1),
-    ay = cy + ry * control * Math.sin(k1);
-  const bx = cx + rx * control * Math.cos(k2),
-    by = cy + ry * control * Math.sin(k2);
-  const xm = cx + rx * Math.cos(mid),
-    ym = cy + ry * Math.sin(mid);
-  const dx = weight * Math.cos(mid),
-    dy = weight * Math.sin(mid);
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.quadraticCurveTo(ax, ay, xm, ym);
-  ctx.quadraticCurveTo(
-    bx,
-    by,
-    cx + rx * Math.cos(end),
-    cy + ry * Math.sin(end)
-  );
-  ctx.quadraticCurveTo(bx - 0.5 * dx, by - 0.5 * dy, xm - dx, ym - dy);
-  ctx.quadraticCurveTo(ax - 0.7 * dx, ay - 0.7 * dy, x0, y0);
-  ctx.fill();
-}
-
-function windCrests(ctx, time, w, h, count) {
-  for (let i = 0; i < count; i++) {
-    const band = wind[i],
-      age = (time / band[5] + band[4]) % 1;
-    const envelope = Math.sin(Math.PI * age) ** 1.5;
-    if (envelope < 0.025) continue;
-    const breath = Math.sin(time * 0.49 + i * 2.73);
-    const span = Math.min(165, w * band[2]) * (0.8 + age * 0.34);
-    const x = w * band[0] + span * (age - 0.5) * 0.58;
-    const y = h * band[1] + (age - 0.5) * Math.min(h * 0.09, 37) + 1.8 * breath;
-    const crest = Math.min(12, Math.max(3.4, h * 0.025));
-    const weight = Math.min(2.6, Math.max(0.9, h * 0.005));
-    const strength = i === 0 || i === 8 ? 0.68 : 1;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(band[3] + 0.018 * breath);
-    ctx.fillStyle = deep;
-    ctx.globalAlpha = 0.27 * envelope * strength;
-    blade(
-      ctx,
-      -0.55 * span,
-      1.25,
-      span,
-      -crest * (0.65 + 0.22 * breath),
-      weight * 1.6,
-      0.4 * crest
-    );
-    ctx.fillStyle = jade;
-    ctx.globalAlpha = 0.43 * envelope * strength;
-    blade(
-      ctx,
-      -0.55 * span,
-      0,
-      span,
-      -crest * (0.65 + 0.22 * breath),
-      weight,
-      0.4 * crest
-    );
-    ctx.fillStyle = sky;
-    ctx.globalAlpha = 0.52 * envelope * strength;
-    blade(
-      ctx,
-      -span * 0.45,
-      -crest * 0.21,
-      span * (0.26 + 0.075 * breath),
-      -crest * 0.36,
-      weight * 0.7,
-      -crest * 0.23
-    );
-    if (band[6] === 2) {
-      ctx.fillStyle = jade;
-      ctx.globalAlpha = 0.3 * envelope;
-      blade(
-        ctx,
-        -span * 0.3,
-        crest * 0.55,
-        span * 0.69,
-        -crest * 0.52,
-        weight * 0.72,
-        crest * 0.05
-      );
-      ctx.fillStyle = sun;
-      ctx.globalAlpha = 0.36 * envelope;
-      blade(
-        ctx,
-        span * 0.37,
-        crest * 0.13,
-        span * 0.15,
-        -crest * 0.28,
-        weight * 0.74,
-        crest * 0.12
-      );
-    }
-    ctx.restore();
-  }
-}
-
-// Small, branching light patches slide over the pale rocks of the eastern shallows.
-function shallows(ctx, time, w, h, count) {
-  for (let i = 0; i < count; i++) {
-    const pool = pools[i],
-      t = time * 0.31 + pool[3];
-    const s = Math.min(w * pool[2], 94),
-      a = Math.sin(t),
-      b = Math.cos(t * 0.82 + i);
-    ctx.save();
-    ctx.translate(w * pool[0] + a * s * 0.2, h * pool[1] + b * s * 0.12);
-    ctx.scale(s, s * 0.48);
-    ctx.rotate(-0.18 + 0.06 * a);
-    ctx.globalAlpha = 0.12 + 0.075 * (0.5 + 0.5 * Math.sin(t * 1.6));
-    ctx.fillStyle = sky;
-    blade(ctx, -0.81, 0.15, 0.88, -0.32 + 0.07 * a, 0.039, 0.08 + b * 0.08);
-    blade(ctx, 0.04, 0.22, 0.72, 0.38 + 0.06 * b, 0.05, -0.16 + a * 0.09);
-    blade(ctx, 0.03, 0.23, 0.3, -0.32, 0.038, -0.48 + b * 0.08);
-    ctx.fillStyle = sun;
-    ctx.globalAlpha = 0.18 + 0.07 * b;
-    blade(ctx, -0.17, 0.098, 0.21, 0.09, 0.036, 0.13);
-    ctx.restore();
-  }
-}
-
-function wake(ctx, x, y, direction, age, strength, unit) {
-  const fade = clamp01(1 - age / 2.45) ** 1.7 * strength;
-  if (fade < 0.012) return;
-  const reach = unit * (0.11 + 0.68 * age),
-    width = unit * (0.04 + 0.35 * age);
-  const weight = Math.min(2.5, Math.max(0.75, unit * 0.019));
-  ctx.save();
-  ctx.translate(x + age * unit * 0.027, y);
-  ctx.rotate(direction);
-  for (let side = -1; side <= 1; side += 2) {
-    ctx.save();
-    ctx.scale(-1, side);
-    const trail = reach * (side > 0 ? 1 : 0.88);
-    ctx.globalAlpha = 0.47 * fade;
-    ctx.fillStyle = deep;
-    blade(
-      ctx,
-      trail * 0.04,
-      width * 0.14 + weight,
-      trail,
-      width * 0.66,
-      weight * 1.65,
-      width * 0.71
-    );
-    ctx.globalAlpha = 0.78 * fade;
-    ctx.fillStyle = sky;
-    blade(
-      ctx,
-      trail * 0.04,
-      width * 0.14,
-      trail,
-      width * 0.66,
-      weight,
-      width * 0.71
-    );
-    ctx.globalAlpha = 0.39 * fade;
-    ctx.fillStyle = jade;
-    blade(
-      ctx,
-      trail * 0.27,
-      width * 0.18,
-      trail * 0.47,
-      width * 0.36,
-      weight * 0.8,
-      width * 0.36
-    );
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-function impact(ctx, x, y, age, strength, radius, scale, seed, dimple, splash) {
-  const life = dimple ? 1.5 : splash ? 3.5 : 3.15;
-  const fade = clamp01(1 - age / life) ** 1.45 * strength;
-  if (fade < 0.014) return;
-  const wobble = Math.sin(age * 2.3 + seed);
-  const aspect = (dimple ? 0.71 : 0.79) + 0.035 * wobble;
-  const phase = seed + 0.095 * Math.sin(age + seed);
-  const weight = Math.max(0.76, Math.min(2.35, scale * 0.024));
-  for (let j = 0; j < (dimple ? 2 : 3); j++) {
-    const r = radius - j * (0.084 * scale + 0.115 * radius);
-    if (r < 1.3) continue;
-    const shift = j * 0.21,
-      cy = y + j * weight * 0.24;
-    const start = phase + 0.13 * age + (j % 2 ? 1 : -1) * shift;
-    const alpha = fade * (1 - 0.25 * j);
-    ctx.fillStyle = deep;
-    ctx.globalAlpha = 0.56 * alpha;
-    crescent(
-      ctx,
-      x,
-      cy + weight * 0.75,
-      r,
-      r * aspect,
-      start,
-      2.75,
-      weight * 1.85
-    );
-    ctx.fillStyle = j === 0 ? sky : jade;
-    ctx.globalAlpha = 0.86 * alpha;
-    crescent(
-      ctx,
-      x,
-      cy,
-      r,
-      r * aspect,
-      start,
-      2.73 - j * 0.33,
-      weight * (1 - j * 0.09)
-    );
-    ctx.fillStyle = j === 0 ? sun : sky;
-    ctx.globalAlpha = 0.75 * alpha;
-    crescent(
-      ctx,
-      x,
-      cy,
-      r * (1 + 0.016 * wobble),
-      r * aspect,
-      start + 3.19,
-      1.38 + 0.24 * wobble,
-      weight * 0.84
-    );
-    if (j === 0 && !dimple) {
-      ctx.globalAlpha = 0.42 * alpha;
-      crescent(
-        ctx,
-        x,
-        cy,
-        r * 0.985,
-        r * aspect,
-        start + 5.04,
-        0.73,
-        weight * 0.7
-      );
-    }
-  }
-  if (age < 0.4 && (splash || strength > 0.85) && !dimple) {
-    const t = age / 0.4,
-      jump = Math.sin(t * Math.PI);
-    ctx.fillStyle = sun;
-    ctx.globalAlpha = 0.8 * (1 - t);
-    for (let i = 0; i < 3; i++) {
-      const angle = seed + 2.17 * i,
-        distance = scale * (0.024 + 0.175 * t);
-      const dx = x + Math.cos(angle) * distance;
-      const dy =
-        y +
-        Math.sin(angle) * distance * 0.65 -
-        jump * scale * (i === 0 ? 0.12 : 0.075);
-      ctx.beginPath();
-      ctx.ellipse(
-        dx,
-        dy,
-        weight * 0.73,
-        weight * (0.8 + 0.7 * jump),
-        angle,
-        0,
-        TAU
-      );
-      ctx.fill();
-    }
-  }
-}
-
-const isDimple = (k) =>
-  k === 'dimple' || k === 'dragonfly' || k === 'skater' || k === 'touch';
-const isSplash = (k) => k === 'splash' || k === 'frog' || k === 'landing';
-const impactRadius = (age, unit, dimple, splash, strength) =>
-  unit *
-  (0.026 + (dimple ? 0.4 : splash ? 0.97 : 0.81) * age) *
-  (1 + 0.12 * strength);
-
-// Copy only the piece of the painted bed directly underneath a moving lens.
-// Source coordinates use backing-store pixels; destination coordinates use CSS pixels.
-function shiftBed(ctx, bed, w, h, left, top, right, bottom, offX, offY) {
-  const x = Math.max(0, left, -offX),
-    y = Math.max(0, top, -offY);
-  const patchW = Math.min(w, right, w - offX) - x,
-    patchH = Math.min(h, bottom, h - offY) - y;
-  if (patchW <= 0 || patchH <= 0) return;
-  const sx = bed.width / w,
-    sy = bed.height / h;
-  ctx.drawImage(
-    bed,
-    (x + offX) * sx,
-    (y + offY) * sy,
-    patchW * sx,
-    patchH * sy,
-    x,
-    y,
-    patchW,
-    patchH
-  );
-}
-function lensArc(ctx, x, y, rx, ry, thickness, a, b) {
-  ctx.moveTo(x + rx * Math.cos(a), y + ry * Math.sin(a));
-  ctx.ellipse(x, y, rx, ry, 0, a, b);
-  ctx.ellipse(
-    x,
-    y,
-    Math.max(0.1, rx - thickness),
-    Math.max(0.1, ry - thickness * 0.8),
-    0,
-    b,
-    a,
-    true
-  );
-  ctx.closePath();
-}
-
-export function createWaterSurface() {
-  let width = 1,
-    height = 1;
-  // Only the outer fronts need to participate in wave crossings. Scratch space is reused.
-  const px = new Float32Array(14),
-    py = new Float32Array(14);
-  const radii = new Float32Array(14),
-    amplitudes = new Float32Array(14);
-  return {
-    resize(w, h) {
-      width = w;
-      height = h;
-    },
-    drawRefraction(
-      ctx,
-      bed,
-      time,
-      worldW,
-      worldH,
-      rings = empty,
-      animalWaves = empty
-    ) {
-      if (
-        width <= 1 ||
-        height <= 1 ||
-        worldW <= 0 ||
-        worldH <= 0 ||
-        !bed.width ||
-        !bed.height
-      )
-        return;
-      const unit = height / worldH,
-        count = height < 185 || width < 420 ? 1 : 2;
-      // Lenses travel over the shallow stones while the unaffected bed stays perfectly still.
-      for (let i = 0; i < count; i++) {
-        const t = time * (i ? 0.37 : 0.29) + i * 2.47,
-          phase = (Math.sin(t) + 1) * 0.5;
-        const x = width * (i ? 0.745 : 0.58) + Math.cos(t) * width * 0.034;
-        const y =
-          height * (i ? 0.43 : 0.75) + Math.sin(t * 0.8) * height * 0.044;
-        const span = Math.min(width * 0.19, height * 0.6),
-          rise = Math.min(14, height * 0.06);
-        const depth = Math.max(1.5, height * 0.012) * (0.65 + 0.35 * phase);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(x - span * 0.5, y);
-        ctx.bezierCurveTo(
-          x - span * 0.25,
-          y - rise,
-          x + span * 0.12,
-          y + rise * 0.8,
-          x + span * 0.5,
-          y - rise * 0.3
-        );
-        ctx.bezierCurveTo(
-          x + span * 0.17,
-          y + rise * 0.82 + depth,
-          x - span * 0.21,
-          y - rise + depth,
-          x - span * 0.5,
-          y
-        );
-        ctx.closePath();
-        ctx.moveTo(x - span * 0.3, y + rise * 0.74);
-        ctx.quadraticCurveTo(
-          x + span * 0.05,
-          y + rise * 0.25,
-          x + span * 0.31,
-          y + rise * 1.24
-        );
-        ctx.quadraticCurveTo(
-          x + span * 0.06,
-          y + rise * 0.29 + depth * 0.68,
-          x - span * 0.3,
-          y + rise * 0.74
-        );
-        ctx.closePath();
-        ctx.clip();
-        const offset = Math.min(2.35, Math.max(0.85, unit * 0.027));
-        shiftBed(
-          ctx,
-          bed,
-          width,
-          height,
-          x - span * 0.52,
-          y - rise - 2,
-          x + span * 0.52,
-          y + rise * 1.5 + depth + 2,
-          offset * Math.cos(t + 0.48),
-          offset * (0.66 + 0.44 * phase)
-        );
-        ctx.restore();
-      }
-      let used = 0;
-      for (let list = 0; list < 2 && used < 4; list++) {
-        const events = list === 0 ? rings : animalWaves;
-        for (let i = events.length - 1; i >= 0 && used < 4; i--) {
-          const e = events[i],
-            age = time - e.at,
-            strength = clamp01(e.strength ?? 1);
-          if (age < 0.055 || age > 2.4 || strength < 0.16) continue;
-          const dimple = isDimple(e.kind),
-            splash = isSplash(e.kind);
-          if (e.heading != null && !splash && !dimple) continue;
-          const radius = impactRadius(age, unit, dimple, splash, strength);
-          if (radius < 2.2) continue;
-          const drift = age * unit * 0.037,
-            x = (e.x / worldW + 0.5) * width + drift;
-          const y = (e.z / worldH + 0.5) * height - 0.23 * drift;
-          const seed = (e.x * 1.31 + e.z * 0.47 + e.at * 0.37) % TAU;
-          const ry =
-            radius *
-            ((dimple ? 0.71 : 0.79) + 0.035 * Math.sin(age * 2.3 + seed));
-          const start = seed + 0.095 * Math.sin(age + seed) + 0.13 * age;
-          const thickness = Math.max(
-            1.5,
-            Math.min(radius * 0.31, unit * (dimple ? 0.044 : 0.087))
-          );
-          ctx.save();
-          ctx.beginPath();
-          lensArc(ctx, x, y, radius, ry, thickness, start + 0.09, start + 2.66);
-          lensArc(
-            ctx,
-            x,
-            y,
-            radius,
-            ry,
-            thickness * 0.7,
-            start + 3.2,
-            start + 4.49
-          );
-          ctx.clip();
-          const offset =
-            Math.min(3, Math.max(0.9, unit * 0.038)) *
-            (1 - age / 2.5) *
-            strength;
-          shiftBed(
-            ctx,
-            bed,
-            width,
-            height,
-            x - radius - 2,
-            y - ry - 2,
-            x + radius + 2,
-            y + ry + 2,
-            offset * Math.cos(start + 0.9),
-            offset * Math.sin(start + 0.9)
-          );
-          ctx.restore();
-          used++;
-        }
-      }
-    },
-    draw(
-      ctx,
-      time,
-      worldW,
-      worldH,
-      rings = empty,
-      animalWaves = empty,
-      fish = empty
-    ) {
-      if (width <= 1 || height <= 1 || worldH <= 0 || worldW <= 0) return;
-      const unit = height / worldH,
-        small = height < 185 || width < 420;
-      let active = 0;
-      ctx.save();
-      windCrests(ctx, time, width, height, small ? 6 : wind.length);
-      shallows(ctx, time, width, height, small ? 2 : pools.length);
-      for (let list = 0; list < 2; list++) {
-        const events = list === 0 ? rings : animalWaves;
-        for (let i = 0; i < events.length; i++) {
-          const event = events[i],
-            age = time - event.at;
-          if (age < 0 || age > 3.5) continue;
-          const kind = event.kind;
-          const dimple = isDimple(kind);
-          const splash = isSplash(kind);
-          const strength = clamp01(event.strength ?? 1);
-          const x = (event.x / worldW + 0.5) * width,
-            y = (event.z / worldH + 0.5) * height;
-          if (event.heading != null && !dimple && !splash) {
-            wake(ctx, x, y, event.heading, age, strength, unit);
-            continue;
-          }
-          const drift = age * unit * 0.037;
-          const dx = x + drift,
-            dy = y - 0.23 * drift;
-          const radius = impactRadius(age, unit, dimple, splash, strength);
-          const seed =
-            (event.x * 1.31 + event.z * 0.47 + event.at * 0.37) % TAU;
-          impact(
-            ctx,
-            dx,
-            dy,
-            age,
-            strength,
-            radius,
-            unit,
-            seed,
-            dimple,
-            splash
-          );
-          if (active < px.length && radius > 4) {
-            px[active] = dx;
-            py[active] = dy;
-            radii[active] = radius;
-            amplitudes[active] =
-              strength * clamp01(1 - age / (dimple ? 1.5 : 3.2));
-            active++;
-          }
-        }
-      }
-      // Two intersecting wavefronts briefly pick up a broken sliver of reflected sky.
-      let crossings = 0;
-      for (let i = 1; i < active && crossings < 4; i++)
-        for (let j = 0; j < i && crossings < 4; j++) {
-          const dx = px[j] - px[i],
-            dy = (py[j] - py[i]) / 0.79,
-            d = Math.hypot(dx, dy);
-          const r = radii[i],
-            s = radii[j];
-          if (d < 4 || d >= r + s || d <= Math.abs(r - s)) continue;
-          const along = (r * r - s * s + d * d) / (2 * d);
-          const side = Math.sqrt(Math.max(0, r * r - along * along)),
-            inv = 1 / d;
-          const envelope = clamp01(side / (0.28 * Math.min(r, s)));
-          ctx.fillStyle = sun;
-          ctx.globalAlpha =
-            0.52 * envelope * Math.min(amplitudes[i], amplitudes[j]);
-          const span = Math.min(12, Math.min(r, s) * 0.32);
-          for (let k = -1; k <= 1; k += 2) {
-            const ix = px[i] + (along * dx - k * side * dy) * inv;
-            const iy = py[i] + (along * dy + k * side * dx) * inv * 0.79;
-            blade(ctx, ix - span * 0.5, iy, span, -1.55, 1.5, 0.5);
-          }
-          crossings++;
-        }
-      // Near-surface turns leave a short bow crease, even between tail strokes.
-      for (let i = 0; i < fish.length; i++) {
-        const f = fish[i],
-          turn = Math.abs(f.turn || 0),
-          depth = f.depth ?? 0.5;
-        if (turn < 0.22 || depth > 0.63) continue;
-        const size = unit * f.size,
-          x = (f.x / worldW + 0.5) * width,
-          y = (f.z / worldH + 0.5) * height;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(f.heading);
-        ctx.scale(1, f.turn < 0 ? -1 : 1);
-        ctx.fillStyle = sky;
-        ctx.globalAlpha = clamp01((turn - 0.19) * (0.78 - depth)) * 0.68;
-        blade(
-          ctx,
-          -size * 0.36,
-          size * 0.47,
-          size * 1.08,
-          size * 0.16,
-          Math.max(0.6, size * 0.02),
-          -size * 0.15
-        );
-        ctx.restore();
-      }
-      ctx.restore();
-    },
+// Reflections dissolve into the margins. The high-frequency paper grain and
+// branching tangles are painted at resize; only the wind front and waves move.
+const tau = 2 * Math.PI;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+function sequence(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
   };
+}
+function bloom(p, x, y, rx, ry, rgb, opacity) {
+  p.save();
+  p.translate(x, y);
+  p.scale(rx, ry);
+  const g = p.createRadialGradient(0, 0, 0, 0, 0, 1);
+  g.addColorStop(0, 'rgba(' + rgb + ',' + opacity + ')');
+  g.addColorStop(0.46, 'rgba(' + rgb + ',' + opacity * 0.66 + ')');
+  g.addColorStop(0.8, 'rgba(' + rgb + ',' + opacity * 0.16 + ')');
+  g.addColorStop(1, 'rgba(' + rgb + ',0)');
+  p.fillStyle = g;
+  p.fillRect(-1, -1, 2, 2);
+  p.restore();
+}
+function bough(p, rand, x, y, heading, length, thickness, depth, dark) {
+  const turn = (rand() - 0.51) * 0.77,
+    bend = heading + turn * 0.53,
+    end = heading + turn;
+  const nx = x + Math.cos(bend) * length,
+    ny = y + Math.sin(bend) * length;
+  p.lineCap = 'round';
+  p.lineWidth = thickness;
+  p.strokeStyle = dark ? 'rgba(9,28,31,.35)' : 'rgba(42,78,76,.16)';
+  p.beginPath();
+  p.moveTo(x, y);
+  p.quadraticCurveTo(
+    x + Math.cos(heading) * length * 0.57,
+    y + Math.sin(heading) * length * 0.57,
+    nx,
+    ny
+  );
+  p.stroke();
+  if (depth > 0) {
+    bough(
+      p,
+      rand,
+      nx,
+      ny,
+      end + (rand() - 0.5) * 0.6,
+      length * (0.64 + rand() * 0.16),
+      thickness * 0.66,
+      depth - 1,
+      dark
+    );
+    bough(
+      p,
+      rand,
+      x + (nx - x) * 0.7,
+      y + (ny - y) * 0.7,
+      end + (rand() < 0.5 ? -1 : 1) * (0.37 + rand() * 0.83),
+      length * (0.45 + rand() * 0.19),
+      thickness * 0.51,
+      depth - 1,
+      dark
+    );
+  }
+  if (depth > 1) return;
+  for (let i = 0; i < 8; i++) {
+    const t = rand(),
+      lx = x + (nx - x) * t + (rand() - 0.5) * length * 0.37,
+      ly = y + (ny - y) * t + (rand() - 0.5) * length * 0.36;
+    const l = length * (0.105 + rand() * 0.16),
+      a = end + (rand() - 0.5) * 1.64;
+    p.save();
+    p.translate(lx, ly);
+    p.rotate(a);
+    p.beginPath();
+    p.moveTo(-l * 0.55, 0);
+    p.quadraticCurveTo(0, -l * 0.28, l, 0);
+    p.quadraticCurveTo(l * 0.12, l * 0.2, -l * 0.55, 0);
+    p.fillStyle = dark
+      ? 'rgba(12,34,35,.28)'
+      : 'rgba(53,91,83,' + (0.065 + rand() * 0.13) + ')';
+    p.fill();
+    p.restore();
+  }
+}
+export function createWaterSurface() {
+  const seed = Math.floor(Math.random() * 4294967295),
+    ran = sequence(seed);
+  const streams = Array.from({ length: 19 }, (_, i) => ({
+    x: i % 4 === 1 ? 0.31 + ran() * 0.41 : ran(),
+    y: (i + ran() * 0.84) / 19,
+    length: i % 4 === 1 ? 0.46 + ran() * 0.39 : 0.055 + ran() * 0.21,
+    angle: (ran() - 0.55) * 0.14,
+    a: ran() * tau,
+    b: ran() * tau,
+    speed: 0.09 + ran() * 0.13,
+    amp: 2.8 + ran() * 6.6,
+    spread: 1.8 + ran() * 4,
+    gain: 0.5 + ran() * 0.45,
+  }));
+  let width = 1,
+    height = 1,
+    dark = false,
+    unit = 1,
+    nextRain = 0.45 + ran() * 1.4;
+  const drops = [
+    {
+      u: 0.28 + ran() * 0.2,
+      v: 0.22 + ran() * 0.23,
+      at: -0.82,
+      k: 0.32,
+      seed: ran(),
+    },
+    {
+      u: 0.69 + ran() * 0.2,
+      v: 0.63 + ran() * 0.24,
+      at: -1.41,
+      k: 0.54,
+      seed: ran(),
+    },
+  ];
+  const flecks = Array.from({ length: 19 }, (_, i) => ({
+    u: ran(),
+    v: ran(),
+    age: ran() * 5,
+    duration: 4 + ran() * 5,
+    tilt: ran(),
+    seed: ran() * tau,
+    mid: i % 4 === 0,
+  }));
+  let previous = 0;
+  function makeBed(bed, w, h, isDark) {
+    width = w;
+    height = h;
+    dark = isDark;
+    const scale = 1 / (w < 580 ? 1.38 : w < 1050 ? 1.55 : 1.85),
+      bw = Math.ceil(w * scale),
+      bh = Math.ceil(h * scale);
+    bed.width = bw;
+    bed.height = bh;
+    const p = bed.getContext('2d', { alpha: false }),
+      rand = sequence(seed);
+    p.setTransform(scale, 0, 0, scale, 0, 0);
+    const ground = p.createLinearGradient(0, 0, w * 0.73, h);
+    const colors = dark
+      ? ['#203c45', '#274950', '#234847', '#122e36']
+      : ['#99cbd2', '#add8d7', '#91cac6', '#79bdbb'];
+    colors.forEach((c, i) => ground.addColorStop([0, 0.31, 0.7, 1][i], c));
+    p.fillStyle = ground;
+    p.fillRect(0, 0, bw / scale, bh / scale);
+    const pools = [
+      [0.86, -0.13, 0.43, 0.51, '54,149,158', '9,39,52', 0.63],
+      [0.81, 0.36, 0.31, 0.45, '203,238,225', '65,97,94', 0.49],
+      [-0.09, 0.68, 0.42, 0.48, '164,208,213', '9,34,39', 0.74],
+      [0.51, 1.16, 0.56, 0.44, '51,166,157', '15,59,59', 0.57],
+      [0.07, 0.07, 0.34, 0.34, '175,221,225', '48,82,85', 0.56],
+      [0.5, 0.48, 0.35, 0.32, '207,235,226', '53,97,91', 0.37],
+    ];
+    for (const [x, y, rx, ry, a, b, o] of pools)
+      bloom(p, x * w, y * h, rx * w, ry * h, dark ? b : a, o);
+    // Two broad shafts of sky light refract through the deep teal wash. Their
+    // staggered banks leave the centre of the water visually open.
+    p.save();
+    p.translate(w * 0.38, h * 0.27);
+    p.rotate(-0.29);
+    bloom(
+      p,
+      0,
+      0,
+      w * 0.54,
+      h * 0.17,
+      dark ? '69,105,106' : '207,236,235',
+      dark ? 0.2 : 0.46
+    );
+    bloom(
+      p,
+      -w * 0.1,
+      h * 0.25,
+      w * 0.43,
+      h * 0.11,
+      dark ? '53,103,105' : '205,236,228',
+      dark ? 0.17 : 0.3
+    );
+    p.restore();
+    // Broken dilutions at the far shore: related washes, different widths and settling edges.
+    for (let i = 0; i < 65; i++) {
+      const edge = i % 3,
+        t = rand(),
+        x =
+          edge === 0
+            ? 0.76 + t * 0.38
+            : edge === 1
+              ? -0.05 + t * 0.22
+              : 0.45 + t * 0.66;
+      const y =
+        edge === 0
+          ? -0.07 + rand() * 0.11
+          : edge === 1
+            ? 0.42 + t * 0.3 + rand() * 0.12
+            : 0.98 + rand() * 0.09;
+      bloom(
+        p,
+        x * w,
+        y * h,
+        w * (0.035 + rand() * 0.095),
+        h * (0.017 + rand() * 0.065),
+        dark ? '10,39,48' : '49,137,143',
+        0.02 + rand() * 0.05
+      );
+    }
+    const extent = Math.min(w, h);
+    p.save();
+    bough(
+      p,
+      rand,
+      w * 1.035,
+      h * -0.07,
+      2.22,
+      extent * 0.11,
+      extent * 0.005,
+      4,
+      dark
+    );
+    bough(
+      p,
+      rand,
+      -extent * 0.045,
+      h * 0.7,
+      -0.74,
+      extent * 0.071,
+      extent * 0.003,
+      3,
+      dark
+    );
+    p.restore();
+    // A sparse silt bed and woven paper tooth. The same pigment appears through glass.
+    const total = clamp((w * h) / 300, 340, 3900);
+    for (let i = 0; i < total; i++) {
+      const x = rand() * w,
+        y = rand() * h,
+        r = rand() * 0.9 + 0.18;
+      p.fillStyle = dark
+        ? i % 4
+          ? 'rgba(195,217,187,.077)'
+          : 'rgba(7,25,30,.15)'
+        : i % 4
+          ? 'rgba(49,96,93,.067)'
+          : 'rgba(252,246,220,.38)';
+      p.fillRect(x, y, r * (1 + rand() * 1.5), r);
+    }
+    const fibers = clamp((w * h) / 1150, 140, 1050);
+    p.strokeStyle = dark ? 'rgba(170,197,175,.025)' : 'rgba(55,84,72,.033)';
+    p.lineWidth = 0.42;
+    p.beginPath();
+    for (let i = 0; i < fibers; i++) {
+      const x = rand() * w,
+        y = rand() * h;
+      p.moveTo(x, y);
+      p.quadraticCurveTo(
+        x + 1.2,
+        y + 0.3,
+        x + 2.4 + rand() * 4,
+        y + (rand() - 0.5) * 1.3
+      );
+    }
+    p.stroke();
+    // A limited ramp gives the submerged light real colour bands. Ordered
+    // thresholding at their margins breaks long contours into sparse clusters.
+    const image = p.getImageData(0, 0, bw, bh),
+      data = image.data;
+    const thresholds = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    for (let y = 0; y < bh; y++)
+      for (let x = 0; x < bw; x++) {
+        const k = (y * bw + x) * 4,
+          threshold = (thresholds[(y & 3) * 4 + (x & 3)] - 7.5) * 0.095;
+        for (let c = 0; c < 3; c++)
+          data[k + c] = Math.round((data[k + c] + threshold) / 3) * 3;
+      }
+    p.putImageData(image, 0, 0);
+  }
+  function flowedY(t, s, offset, age) {
+    return (
+      (Math.sin(t * 6.32 + s.a + age) * 0.61 +
+        Math.sin(t * 11.1 + s.b - age * 0.72) * 0.27 +
+        Math.sin(t * 18.1 + age * 0.47) * 0.12) *
+        s.amp +
+      offset +
+      s.angle * (t - 0.5) * s.length * width
+    );
+  }
+  function flows(p, time) {
+    const cell = width < 580 ? 1.42 : 1.83,
+      light = dark ? '143,195,189' : '226,249,239',
+      ink = dark ? '121,178,180' : '46,136,148';
+    for (const s of streams) {
+      const age = time * s.speed,
+        center = (s.x + 0.022 * Math.sin(age * 0.5 + s.b)) * width,
+        len = s.length * width;
+      const y0 = (s.y + 0.012 * Math.sin(age * 0.48 + s.a)) * height;
+      const gain = (0.54 + 0.44 * Math.sin(age * 0.63 + s.a)) * s.gain;
+      const long = s.length > 0.45,
+        steps = Math.max(9, Math.ceil(len / (cell * (long ? 5.5 : 3.7))));
+      for (let strand = 0; strand < (long ? 2 : 3); strand++) {
+        p.beginPath();
+        for (let q = 0; q < steps; q++) {
+          const t = q / steps,
+            tail = (q + 1) / steps;
+          if (strand === 1 && (t < 0.19 || t > 0.89)) continue;
+          const breakage =
+            Math.sin(t * 26 + s.a + age * 0.62) +
+            0.53 * Math.cos(t * 47 + s.b - age * 0.36);
+          if (
+            breakage < (strand === 0 ? -0.79 : 0.02) ||
+            (strand === 2 && (t < 0.39 || t > 0.83))
+          )
+            continue;
+          const px = Math.round((center + (t - 0.5) * len) / cell),
+            nx = Math.round((center + (tail - 0.5) * len) / cell);
+          const py = Math.round(
+            (y0 + flowedY(t, s, (strand === 2 ? 1 : -strand) * s.spread, age)) /
+              cell
+          );
+          p.rect(
+            px * cell,
+            py * cell,
+            Math.max(1, nx - px) * cell,
+            cell * (long ? 0.72 : 0.83)
+          );
+        }
+        const opacity =
+          (strand === 1 ? 0.17 : dark ? 0.22 : long ? 0.25 : 0.47) * gain;
+        p.fillStyle =
+          'rgba(' + (strand === 1 ? ink : light) + ',' + opacity + ')';
+        p.fill();
+      }
+    }
+  }
+  function wave(p, x, y, age, strength, kind, heading, seedValue) {
+    const wake = kind === 'wake' || Number.isFinite(heading),
+      rain = kind === 'rain';
+    const life = rain ? 2.5 : wake ? 2.04 : 3.62;
+    if (age < 0 || age > life) return;
+    const progress = age / life,
+      alpha =
+        (1 - progress) ** 1.32 *
+        Math.min(1, age * 13) *
+        clamp(strength, 0.2, 1);
+    if (alpha < 0.016) return;
+    const max =
+      unit *
+      (rain
+        ? 0.34 + strength * 0.47
+        : wake
+          ? 0.35 + strength * 0.49
+          : kind === 'rise'
+            ? 0.39
+            : 0.48 + strength * 0.92);
+    const count = wake || rain ? 2 : 3,
+      seed = Number.isFinite(seedValue) ? seedValue : 0.4;
+    const cell = width < 580 ? 1.38 : 1.77,
+      rotation = wake ? heading : -0.08,
+      c = Math.cos(rotation),
+      s = Math.sin(rotation);
+    for (let k = 0; k < count; k++) {
+      const fraction = progress - k * (wake ? 0.16 : 0.102);
+      if (fraction <= 0) continue;
+      const r = (0.017 + 1 - (1 - fraction) ** 1.51) * max;
+      const start = wake ? 2.05 : seed * 1.8 + k * 0.19,
+        end = wake ? 4.22 : start + tau * (k === 0 ? 0.97 : 0.85);
+      const samples = Math.max(
+        9,
+        Math.ceil(((end - start) * r) / (cell * 0.94))
+      );
+      for (let shine = 0; shine < 2; shine++) {
+        p.beginPath();
+        for (let n = 0; n <= samples; n++) {
+          const t = n / samples,
+            ang = start + t * (end - start);
+          if (
+            (shine && (t < 0.08 || t > 0.79)) ||
+            (Math.cos(ang * 4.4 + seed * 5 + k) > 0.9 && k > 0)
+          )
+            continue;
+          const a = Math.cos(ang) * (r + shine * cell * 0.7),
+            b = Math.sin(ang) * r * (wake ? 0.6 : 0.77 + seed * 0.1);
+          const px = Math.round((x + a * c - b * s) / cell) * cell,
+            py =
+              Math.round((y + a * s + b * c - shine * cell * 0.8) / cell) *
+              cell;
+          p.rect(px, py, cell, cell);
+        }
+        const color = shine
+          ? dark
+            ? '191,226,203'
+            : '225,252,243'
+          : dark
+            ? '141,199,188'
+            : '50,131,140';
+        p.fillStyle =
+          'rgba(' +
+          color +
+          ',' +
+          (alpha * (shine ? 0.84 : 0.62)) / (1 + k * 0.35) +
+          ')';
+        p.fill();
+      }
+    }
+  }
+  function draw(p, time, ww, wh, rings, lifeWaves) {
+    unit = height / wh;
+    flows(p, time);
+    const dt = clamp(time - previous, 0, 0.08);
+    previous = time;
+    const cell = width < 580 ? 1.38 : 1.77;
+    // Minute suspended flecks follow two different currents. Each spends
+    // a few seconds in the light before a new fleck rises elsewhere.
+    for (const fleck of flecks) {
+      fleck.age += dt;
+      if (fleck.age > fleck.duration || fleck.u > 1.04) {
+        fleck.u = ran();
+        fleck.v = ran();
+        fleck.age = 0;
+        fleck.duration = 4 + ran() * 7;
+      }
+      const current = 0.00085 + 0.0015 * Math.sin(fleck.v * 9 + time * 0.11);
+      fleck.u += dt * (current + (fleck.mid ? 0.0029 : 0));
+      fleck.v +=
+        dt * 0.0013 * Math.cos(fleck.u * 12 + time * 0.14 + fleck.seed);
+      const luma = Math.sin((Math.PI * fleck.age) / fleck.duration);
+      const x = Math.round((width * fleck.u) / cell) * cell,
+        y = Math.round((height * fleck.v) / cell) * cell;
+      p.fillStyle =
+        'rgba(' +
+        (dark ? '172,207,188' : '228,250,227') +
+        ',' +
+        luma * (fleck.mid ? 0.48 : 0.28) +
+        ')';
+      p.fillRect(x, y, (fleck.tilt > 0.58 ? 2 : 1) * cell, cell);
+      if (fleck.mid) {
+        p.fillRect(x - cell * 2, y + cell, cell, cell);
+        p.fillRect(x + cell * 4, y - cell, cell * 2, cell);
+      }
+    }
+    if (time >= nextRain) {
+      drops.push({
+        u: 0.055 + ran() * 0.89,
+        v: 0.047 + ran() * 0.88,
+        at: time,
+        k: 0.29 + ran() * 0.36,
+        seed: ran(),
+      });
+      nextRain = time + 0.95 - Math.log(Math.max(0.001, ran())) * 1.82;
+    }
+    while (drops.length && time - drops[0].at > 2.6) drops.shift();
+    for (const d of drops)
+      wave(
+        p,
+        d.u * width,
+        d.v * height,
+        time - d.at,
+        d.k,
+        'rain',
+        null,
+        d.seed
+      );
+    for (const layers of [rings, lifeWaves])
+      for (const r of layers || []) {
+        wave(
+          p,
+          (r.x / ww + 0.5) * width,
+          (r.z / wh + 0.5) * height,
+          time - r.at,
+          r.strength,
+          r.kind,
+          r.heading,
+          r.seed
+        );
+      }
+  }
+  return { makeBed, draw };
 }

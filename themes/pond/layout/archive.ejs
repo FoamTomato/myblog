@@ -23,6 +23,7 @@ const count = obj ? obj.length : year ? (month ? years.get(year).months.get(mont
     </div>
     <div class="directory-print" aria-hidden="true"></div>
   </header>
+  <div class="directory-sheet">
   <% if (view === 'archive') { %>
   <nav aria-label="按年浏览" class="directory-filters"><a href="<%= url_for('archives/') %>" <%- year ? '' : 'aria-current="page"' %>>全部年份</a>
     <% for(const [y, group] of years) { %><a href="<%= url_for('archives/' + y + '/') %>" <%- y === year ? 'aria-current="page"' : '' %>><%= y %><small><%= group.count %></small></a><% } %>
@@ -31,4 +32,5 @@ const count = obj ? obj.length : year ? (month ? years.get(year).months.get(mont
   <% } %>
   <%- partial('partials/post-list', {entries:page.posts,groupByYear: !year && view === 'archive'}) %>
   <% if (page.total > 1) { %><nav class="directory-pagination" aria-label="分页"><%- paginator({prev_text:'上一页',next_text:'下一页',mid_size:1,end_size:1}) %></nav><% } %>
+  </div>
 </section>

@@ -1,35 +1,36 @@
 <% if (Number(page.current || 1) > 1) { %>
-  <section class="pond-index-page">
-    <h1>技术文章</h1>
-    <%- partial('partials/post-list', { entries: page.posts, groupByYear: false }) %>
-    <nav aria-label="文章分页"><%- paginator({ escape: false, prev_text: '上一页', next_text: '下一页' }) %></nav>
+  <section class="pond-subpage pond-directory pond-index-page">
+    <header class="directory-masthead"><div><nav class="reading-path" aria-label="当前位置"><a href="/">首页</a><span aria-hidden="true">/</span><span>技术文章</span></nav><h1>技术文章</h1></div><div class="directory-print" aria-hidden="true"></div></header>
+    <div class="directory-sheet"><%- partial('partials/post-list', { entries: page.posts, groupByYear: false }) %>
+    <nav class="directory-pagination" aria-label="文章分页"><%- paginator({ escape: false, prev_text: '上一页', next_text: '下一页' }) %></nav></div>
   </section>
 <% } else { %>
-  <div class="pond-home">
-    <section class="pond-scene" aria-labelledby="pond-title" aria-describedby="pond-scene-description" data-pond-scene data-renderer="<%- pond_asset('/js/pond-canvas.js') %>">
-      <span id="pond-scene-description" hidden>锦鲤游过荷叶，青蛙和蜻蜓触水时会泛起涟漪。可以点水面或使用投喂按钮与鱼塘互动。</span>
-      <div class="pond-scene-media" aria-hidden="true">
-        <img class="pond-water-photo" src="<%= pond_asset('/img/pond-atlas.webp') %>" alt="" fetchpriority="high" decoding="async">
-        <canvas class="pond-water-surface"></canvas>
-        <div class="pond-water-glimmer"></div>
-      </div>
+  <section class="pond-home pond-scene" aria-labelledby="pond-title" aria-describedby="pond-scene-description" data-pond-scene data-renderer="<%- pond_asset('/js/pond-canvas.js') %>">
+    <span id="pond-scene-description" hidden>锦鲤游过荷叶，青蛙和蜻蜓触水时会泛起涟漪。可以点水面或使用投喂按钮与鱼塘互动。</span>
+    <div class="pond-scene-media" aria-hidden="true">
+      <div class="pond-water-photo"></div>
+      <canvas class="pond-water-surface"></canvas>
+    </div>
+    <div class="pond-scene-hero">
       <div class="pond-scene-inner">
         <div class="pond-hero-copy">
           <p class="pond-byline">Foam 的技术博客</p>
           <h1 id="pond-title">喵喵鱼塘</h1>
           <p class="pond-intro">从 Java 后端到 AI 应用，<br>记录开发中的取舍与实践。</p>
-          <a class="pond-hero-link" href="#latest-posts">浏览文章 <span aria-hidden="true">↓</span></a>
+          <a class="pond-hero-link" href="#latest-posts">浏览文章 <span aria-hidden="true"><svg class="pond-glyph" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><use href="#pond-glyph-down"></use></svg></span></a>
         </div>
       </div>
-      <button class="pond-touch" type="button" hidden>投喂锦鲤</button>
-      <button class="pond-motion" type="button" hidden aria-pressed="false" aria-label="暂停鱼塘动画" title="暂停鱼塘动画"><span aria-hidden="true"></span></button>
-    </section>
+      <div class="pond-scene-tools">
+        <button class="pond-touch" type="button" hidden>投喂锦鲤</button>
+        <button class="pond-motion" type="button" hidden aria-pressed="false" aria-label="暂停鱼塘动画" title="暂停鱼塘动画"><span aria-hidden="true"></span></button>
+      </div>
+    </div>
 
     <div class="pond-home-reading" id="latest-posts">
-      <section class="pond-home-posts" aria-labelledby="pond-posts-title">
+      <section class="pond-home-posts pond-glass" aria-labelledby="pond-posts-title">
         <header class="pond-section-heading">
           <h2 id="pond-posts-title">最新文章</h2>
-          <a class="pond-archive-link" href="<%= url_for('/archives/') %>">全部文章 <span aria-hidden="true">↗</span></a>
+          <a class="pond-archive-link" href="<%= url_for('/archives/') %>">全部文章 <svg class="pond-glyph" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><use href="#pond-glyph-away"></use></svg></a>
         </header>
         <ol class="pond-story-list">
         <% const newest = site.posts.sort('-date').limit(3); newest.forEach(function(post, index) { const category = post.categories && post.categories.first(); %>
@@ -46,13 +47,13 @@
         <% }); %>
         </ol>
       </section>
-      <aside class="pond-daily" aria-labelledby="pond-daily-heading">
-        <div class="pond-daily-label"><span aria-hidden="true"></span><h2 id="pond-daily-heading">AI 科技日报</h2></div>
+      <aside class="pond-daily pond-glass" aria-labelledby="pond-daily-heading">
+        <div class="pond-daily-label"><svg class="pond-glyph" aria-hidden="true" focusable="false" width="24" height="16" viewBox="0 0 24 16"><use href="#pond-glyph-ripple"></use></svg><h2 id="pond-daily-heading">AI 科技日报</h2></div>
         <time class="pond-daily-date" hidden></time>
         <h3><a class="pond-daily-title" href="<%= url_for('/zh/daily/') %>">最新一期日报</a></h3>
         <p class="pond-daily-summary">回顾当天值得关注的 AI 与技术进展，附原文和编辑解读。</p>
-        <a class="pond-daily-link" href="<%= url_for('/zh/daily/') %>">阅读日报 <span aria-hidden="true">↗</span></a>
+        <a class="pond-daily-link" href="<%= url_for('/zh/daily/') %>">阅读日报 <svg class="pond-glyph" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><use href="#pond-glyph-away"></use></svg></a>
       </aside>
     </div>
-  </div>
+  </section>
 <% } %>

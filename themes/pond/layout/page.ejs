@@ -26,6 +26,7 @@ const heading = tagIndex ? '标签索引' : catIndex ? '文章分类' : page.tit
     </div>
     <div class="directory-print" aria-hidden="true"></div>
   </header>
+  <div class="directory-sheet">
   <% if(catIndex) { %>
     <div class="taxonomy-categories"><% cats.forEach(cat=>{const latest=cat.posts.sort('-date').first(); %>
       <section class="taxonomy-category">
@@ -44,4 +45,5 @@ const heading = tagIndex ? '标签索引' : catIndex ? '文章分类' : page.tit
         </ul></section><% } %></div>
     </div>
   <% } else { %><div class="reading-body standalone-body"><%- page.content %></div><% } %>
+  </div>
 </section>
