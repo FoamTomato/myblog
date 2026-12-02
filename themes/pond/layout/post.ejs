@@ -1,0 +1,51 @@
+<%
+const cats = page.categories ? page.categories.toArray() : [];
+const tags = page.tags ? page.tags.toArray() : [];
+const contents = toc(page.content, {list_number:false,max_depth:3});
+const description = String(page.description || '').trim();
+const plain = strip_html(page.content).trim().replace(/\s+/g,' ');
+const showLead = description && !plain.slice(0, Math.max(420,description.length+100)).includes(description.replace(/\s+/g,' '));
+const previous = page.prev, next = page.next;
+const adjacent = new Set([page.path,previous && previous.path,next && next.path]);
+const related = new Map();
+for(const term of tags){for(const post of term.posts.toArray()){if(!adjacent.has(post.path)){const item=related.get(post.path)||{post,weight:0};item.weight++;related.set(post.path,item);}}}
+const recommended = [...related.values()].sort((a,b)=>b.weight-a.weight || b.post.date.valueOf()-a.post.date.valueOf()).slice(0,3);
+const shareUrl=encodeURIComponent(page.permalink),shareTitle=encodeURIComponent(page.title);
+%>
+<article class="pond-subpage pond-reading">
+  <header class="reading-header">
+    <nav class="reading-path" aria-label="当前位置"><a href="<%= url_for('/') %>">首页</a><span aria-hidden="true">/</span><a href="<%= url_for('archives/') %>">文章归档</a><% if(cats.length){ %><span aria-hidden="true">/</span><a href="<%= url_for(cats[0].path) %>"><%= cats[0].name %></a><% } %></nav>
+    <h1><%= page.title %></h1>
+    <% if(showLead){ %><p class="reading-deck"><%= description %></p><% } %>
+    <div class="reading-byline"><span><%= page.author || config.author %></span><span aria-hidden="true">/</span><time datetime="<%= date_xml(page.date) %>"><%= date(page.date,'YYYY.MM.DD') %></time><% if(page.updated && date(page.updated,'YYYY-MM-DD') !== date(page.date,'YYYY-MM-DD')) { %><span>更新于 <time datetime="<%= date_xml(page.updated) %>"><%= date(page.updated,'YYYY.MM.DD') %></time></span><% } %></div>
+  </header>
+  <div class="reading-layout <%= contents?'has-contents':'without-contents' %>">
+    <% if(contents) { %>
+      <aside class="reading-rail" aria-label="本篇目录">
+        <details data-reading-toc open><summary>文章目录</summary><nav aria-label="文章章节"><%- contents %></nav></details>
+      </aside>
+    <% } %>
+    <div class="reading-column">
+      <div class="reading-body" id="article-body"><%- page.content %></div>
+      <footer class="reading-colophon">
+        <% if(tags.length){ %><nav class="reading-tags" aria-label="本文标签"><% tags.forEach(t=>{ %><a href="<%= url_for(t.path) %>"><span aria-hidden="true">#</span><%= t.name %></a><% }); %></nav><% } %>
+        <div class="reading-credits"><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>
+          <details class="reading-share"><summary>分享文章</summary><div>
+            <button type="button" data-copy-address hidden>复制链接</button><button type="button" data-native-share hidden>系统分享</button>
+            <a href="https://service.weibo.com/share/share.php?url=<%= shareUrl %>&amp;title=<%= shareTitle %>" target="_blank" rel="noopener noreferrer">微博</a>
+            <a href="https://connect.qq.com/widget/shareqq/index.html?url=<%= shareUrl %>&amp;title=<%= shareTitle %>" target="_blank" rel="noopener noreferrer">QQ</a>
+            <a href="https://twitter.com/intent/tweet?url=<%= shareUrl %>&amp;text=<%= shareTitle %>" target="_blank" rel="noopener noreferrer">X</a>
+            <a href="https://www.facebook.com/sharer/sharer.php?u=<%= shareUrl %>" target="_blank" rel="noopener noreferrer">Facebook</a>
+          </div></details>
+        </div>
+      </footer>
+    </div>
+  </div>
+  <% if(previous || next){ %>
+    <nav class="reading-neighbors" aria-label="相邻文章">
+      <% if(previous){ %><a href="<%= url_for(previous.path) %>"><span>← 上一篇</span><strong><%= previous.title %></strong></a><% } %>
+      <% if(next){ %><a href="<%= url_for(next.path) %>" class="next-post"><span>下一篇 →</span><strong><%= next.title %></strong></a><% } %>
+    </nav>
+  <% } %>
+  <% if(recommended.length){ %><section class="reading-related"><h2>延伸阅读</h2><%- partial('partials/post-list',{entries:recommended.map(item=>item.post),groupByYear:false}) %></section><% } %>
+</article>

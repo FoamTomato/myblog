@@ -1,0 +1,36 @@
+@font-face{font-family:Pond Latin;src:url(/fonts/pond-latin.woff2) format("woff2");font-weight:200 800;font-display:swap}
+:root{--paper:#f6f4eb;--ink:#193e35;--muted:#516358;--rust:#99462f;--line:#c4c8b9;--wash:#e7ebdf;--surface:#fffdf6;--shell-width:min(calc(100% - clamp(40px,11vw,176px)),1280px);color-scheme:light}
+:root[data-theme=dark]{--paper:#172b26;--ink:#e0e9d9;--muted:#b2c3b4;--rust:#f0a381;--line:#4a6051;--wash:#263c32;--surface:#1e332b;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:1.5rem}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "Pond Latin","PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.22em}button,input{font:inherit}button{color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--rust);outline-offset:4px}::selection{background:#e9c9a9;color:#203c34}
+.pond-skip{position:absolute;z-index:100;top:.4em;left:1em;padding:.55em 1em;background:var(--ink);color:var(--paper);transform:translateY(-160%)}.pond-skip:focus{transform:none}
+.pond-mast{position:relative;z-index:10;border-bottom:1px solid var(--line);background:var(--paper)}
+.pond-mast-in,.pond-footer{width:var(--shell-width);margin-inline:auto;display:flex;align-items:center}
+.pond-mast-in{min-height:69px;gap:clamp(1.2rem,4vw,4rem)}
+.pond-wordmark,.pond-sign{display:inline-flex;align-items:center;gap:.55rem;font-family:"Songti SC","Noto Serif CJK SC",SimSun,serif;font-weight:800;letter-spacing:.06em;text-decoration:none;white-space:nowrap}
+.pond-wordmark{font-size:1.35rem}.pond-wordmark img{width:34px;height:34px}.pond-sign{font-size:1.05rem}
+.pond-nav{margin-left:auto;display:flex;gap:clamp(1rem,2.6vw,2.5rem);align-items:center}
+.pond-nav a,.pond-footer nav a{position:relative;text-decoration:none}.pond-nav a{font-size:.91rem;font-weight:550;padding:.5em 0}
+.pond-nav a::after{content:"";position:absolute;left:0;bottom:.25em;width:100%;height:2px;background:var(--rust);transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.pond-nav a:hover::after,.pond-nav a[aria-current]::after{transform:scaleX(1)}
+.pond-actions{display:flex;align-items:center;gap:10px}
+.pond-search-open,.pond-menu,.pond-theme-button{background:transparent;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;gap:.65em;border-radius:30px;min-height:36px;padding:5px 13px}
+.pond-search-open:hover,.pond-menu:hover,.pond-theme-button:hover{background:var(--wash)}.pond-search-open{font-size:.85rem}.pond-search-open i{position:relative;width:13px;height:13px;display:block;border-radius:50%;border:1.6px solid}.pond-search-open i::after{content:"";position:absolute;right:-4px;bottom:-2px;height:1.5px;width:6px;transform:rotate(45deg);background:currentColor}
+.pond-search-open kbd{font:inherit;font-size:.75rem;opacity:.65;border:1px solid var(--line);border-radius:3px;padding:0 .36em}
+.pond-menu{display:none}.pond-menu i,.pond-menu i::before{width:16px;height:1.6px;background:currentColor;display:block}.pond-menu i{transform:translateY(-3px)}.pond-menu i::before{content:"";transform:translateY(6px)}
+.pond-footer{border-top:1px solid var(--line);min-height:90px;gap:1.25rem;font-size:.78rem;color:var(--muted);padding-block:18px}.pond-footer nav{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:1.25rem}.pond-footer nav a:hover{text-decoration:underline;color:var(--rust)}
+.pond-theme-button{font-size:.75rem;min-height:32px;padding:.25em .85em}
+#pond-search{border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);width:min(560px,calc(100% - 26px));max-height:80dvh;padding:clamp(20px,4vw,38px);box-shadow:0 15px 65px #0a211f35}
+#pond-search::backdrop{background:#102e29aa;backdrop-filter:blur(4px)}
+.pond-search-head{display:flex;align-items:center;justify-content:space-between}.pond-search-head h2{font:700 1.85rem/1.2 "Songti SC",SimSun,serif;margin:0 0 .6em}.pond-search-head button{align-self:start;border:0;background:transparent;font-size:1.65rem;line-height:1.2;padding:0 .35em}
+#pond-search label,.pond-search-status{color:var(--muted);font-size:.86rem}#pond-query{margin-top:.4em;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:4px;width:100%;padding:.7em .9em}.pond-search-results{padding:0;list-style:none;margin:.65em 0}.pond-search-results a{display:grid;gap:.15em;padding:.65em 0;text-decoration:none;border-top:1px solid var(--line)}.pond-search-results a:hover strong{color:var(--rust)}.pond-search-results small{color:var(--muted)}
+.pond-missing{width:var(--shell-width);margin:clamp(25px,6vw,80px) auto;position:relative;isolation:isolate;overflow:hidden;min-height:340px;display:grid;align-items:center;padding:clamp(25px,7vw,100px);color:white;background:#173e34}.pond-missing img{position:absolute;z-index:-1;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.65)}.pond-missing h1{font:700 clamp(2rem,6vw,5rem) "Songti SC",SimSun,serif;margin:.25em 0}.pond-missing a{margin-right:1.3em}
+:root[data-theme=dark] :is(.pond-home,.pond-subpage,.pond-ledger){--r-ink:var(--ink);--r-text:#dde5d6;--r-muted:var(--muted);--r-red:var(--rust);--r-line:var(--line);--r-paper:var(--paper);--r-wash:var(--wash);--pond-ink:var(--ink);--pond-paper:var(--paper);--pond-rust:var(--rust);--pond-rule:var(--line);--pond-muted:var(--muted)}
+@media(max-width:730px){.pond-mast-in{min-height:57px;flex-wrap:wrap;justify-content:space-between;gap:0}.pond-wordmark{font-size:1.14rem}.pond-wordmark img{width:29px;height:29px}.pond-actions{margin-left:auto}.pond-search-open span,.pond-search-open kbd{display:none}.pond-search-open,.pond-menu{width:36px;padding:0}.has-shell .pond-menu{display:inline-flex}.pond-nav{width:100%;order:3;display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;padding:.35rem 0 .7rem}.has-shell .pond-nav{display:none}.has-shell .pond-nav.is-open{display:flex}.pond-footer{flex-wrap:wrap;gap:.6rem 1rem}.pond-footer nav{width:100%;margin-left:0;gap:.55rem 1rem}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pond-nav a::after{transition:none}}
+.pond-theme-button[hidden]{display:none}
+:root[data-theme=dark] .pond-home .pond-daily{background:var(--wash);border-color:var(--line)}
+:root[data-theme=dark] .pond-home .pond-daily :is(.pond-daily-link,.pond-daily-label h2){color:var(--ink)}

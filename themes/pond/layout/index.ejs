@@ -1,0 +1,57 @@
+<% if (Number(page.current || 1) > 1) { %>
+  <section class="pond-index-page">
+    <h1>技术文章</h1>
+    <%- partial('partials/post-list', { entries: page.posts, groupByYear: false }) %>
+    <nav aria-label="文章分页"><%- paginator({ escape: false, prev_text: '上一页', next_text: '下一页' }) %></nav>
+  </section>
+<% } else { %>
+  <div class="pond-home">
+    <section class="pond-scene" aria-labelledby="pond-title" data-pond-scene>
+      <div class="pond-scene-media" aria-hidden="true">
+        <img class="pond-water-photo" src="<%= url_for('/img/pond-atlas.webp') %>" alt="" fetchpriority="high" decoding="async">
+        <canvas class="pond-water-surface"></canvas>
+        <div class="pond-water-glimmer"></div>
+      </div>
+      <div class="pond-scene-inner">
+        <div class="pond-hero-copy">
+          <p class="pond-byline">Foam 的技术博客</p>
+          <h1 id="pond-title">喵喵鱼塘</h1>
+          <p class="pond-intro">从 Java 后端到 AI 应用，<br>记录开发中的取舍与实践。</p>
+          <a class="pond-hero-link" href="#latest-posts">浏览文章 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+      <button class="pond-touch" type="button" hidden>投喂锦鲤</button>
+      <button class="pond-motion" type="button" hidden aria-pressed="false" aria-label="暂停鱼塘动画" title="暂停鱼塘动画"><span aria-hidden="true"></span></button>
+    </section>
+
+    <div class="pond-home-reading" id="latest-posts">
+      <section class="pond-home-posts" aria-labelledby="pond-posts-title">
+        <header class="pond-section-heading">
+          <h2 id="pond-posts-title">最新文章</h2>
+          <a class="pond-archive-link" href="<%= url_for('/archives/') %>">全部文章 <span aria-hidden="true">↗</span></a>
+        </header>
+        <ol class="pond-story-list">
+        <% const newest = site.posts.sort('-date').limit(3); newest.forEach(function(post, index) { const category = post.categories && post.categories.first(); %>
+          <li>
+            <article class="pond-story<%= index === 0 ? ' pond-story-feature' : '' %>">
+              <div class="pond-story-meta">
+                <% if (category) { %><a href="<%= url_for(category.path) %>"><%= category.name %></a><i aria-hidden="true"></i><% } %>
+                <time datetime="<%= date(post.date,'YYYY-MM-DD') %>"><%= date(post.date,'YYYY.MM.DD') %></time>
+              </div>
+              <h3><a href="<%= url_for(post.path) %>"><%= post.title %></a></h3>
+              <% if (index === 0 && post.description) { %><p><%= strip_html(post.description) %></p><% } %>
+            </article>
+          </li>
+        <% }); %>
+        </ol>
+      </section>
+      <aside class="pond-daily" aria-labelledby="pond-daily-heading">
+        <div class="pond-daily-label"><span aria-hidden="true"></span><h2 id="pond-daily-heading">AI 科技日报</h2></div>
+        <time class="pond-daily-date" hidden></time>
+        <h3><a class="pond-daily-title" href="<%= url_for('/zh/daily/') %>">最新一期日报</a></h3>
+        <p class="pond-daily-summary">回顾当天值得关注的 AI 与技术进展，附原文和编辑解读。</p>
+        <a class="pond-daily-link" href="<%= url_for('/zh/daily/') %>">阅读日报 <span aria-hidden="true">↗</span></a>
+      </aside>
+    </div>
+  </div>
+<% } %>

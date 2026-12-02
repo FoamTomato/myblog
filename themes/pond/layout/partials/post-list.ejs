@@ -1,0 +1,12 @@
+<% const rows = entries.toArray ? entries.toArray() : Array.from(entries); const grouped = typeof groupByYear !== 'undefined' && groupByYear; let lastYear = ''; %>
+<div class="pond-ledger">
+  <% rows.forEach(entry => { const year = date(entry.date, 'YYYY'); const category = entry.categories && entry.categories.first(); %>
+    <% if (grouped && year !== lastYear) { lastYear = year; %><h2 class="ledger-year"><%= year %></h2><% } %>
+    <article class="ledger-row">
+      <time datetime="<%= date_xml(entry.date) %>"><%= date(entry.date, grouped ? 'MM.DD' : 'YYYY.MM.DD') %></time>
+      <a class="ledger-title" href="<%= url_for(entry.path) %>"><%= entry.title %></a>
+      <% if (category) { %><a href="<%= url_for(category.path) %>" class="ledger-topic"><%= category.name %></a><% } %>
+      <span class="ledger-arrow" aria-hidden="true">↗</span>
+    </article>
+  <% }); %>
+</div>

@@ -1,0 +1,47 @@
+<%
+const tagIndex = page.path.replace(/(?:index\.html)?$/, '').replace(/\/$/, '') === 'tags';
+const catIndex = page.type === 'categories';
+const aboutPage = page.type === 'about';
+const cats = catIndex ? site.categories.toArray().filter(x=>x.length).sort((a,b)=>b.length-a.length) : [];
+const tagGroups = new Map();
+if(tagIndex) {
+  const tags = site.tags.toArray().filter(x=>x.length).sort((a,b)=>a.name.localeCompare(b.name,'zh-CN',{numeric:true}));
+  const groups = ['A – F','G – L','M – R','S – Z','中文','其他'];
+  for(const tag of tags) {
+    const c = tag.name.charAt(0).toUpperCase();
+    const group = /^[A-F]$/.test(c)?groups[0]:/^[G-L]$/.test(c)?groups[1]:/^[M-R]$/.test(c)?groups[2]:/^[S-Z]$/.test(c)?groups[3]:/\p{Script=Han}/u.test(c)?groups[4]:groups[5];
+    if (!tagGroups.has(group)) tagGroups.set(group, []);
+    tagGroups.get(group).push(tag);
+  }
+  for(const group of groups) if(tagGroups.has(group)){const tags=tagGroups.get(group);tagGroups.delete(group);tagGroups.set(group,tags);}
+}
+const heading = tagIndex ? '标签索引' : catIndex ? '文章分类' : page.title;
+%>
+<section class="pond-subpage pond-directory <%= aboutPage?'pond-about':'' %>">
+  <header class="directory-masthead">
+    <div>
+      <nav class="reading-path" aria-label="当前位置"><a href="<%= url_for('/') %>">首页</a><span aria-hidden="true">/</span><span><%= page.title %></span></nav>
+      <h1><%= heading %></h1>
+      <% if(tagIndex||catIndex) { %><p class="reading-caption"><span><%= tagIndex ? site.tags.length : cats.length %></span> 个<%= tagIndex?'标签':'分类' %></p><% } %>
+    </div>
+    <div class="directory-print" aria-hidden="true"></div>
+  </header>
+  <% if(catIndex) { %>
+    <div class="taxonomy-categories"><% cats.forEach(cat=>{const latest=cat.posts.sort('-date').first(); %>
+      <section class="taxonomy-category">
+        <div><h2><a href="<%= url_for(cat.path) %>"><%= cat.name %></a></h2><span class="taxonomy-count"><%= cat.length %> 篇</span></div>
+        <% if(latest) { %><a href="<%= url_for(latest.path) %>" class="taxonomy-latest">最新文章<span><%= latest.title %></span></a><% } %>
+      </section><% }); %>
+    </div>
+  <% } else if(tagIndex) { %>
+    <div class="tag-finder" data-tag-index>
+      <label class="tag-search" hidden data-tag-control><span>筛选标签</span><input type="search" placeholder="输入标签名" aria-controls="tag-index" autocomplete="off"></label>
+      <p hidden role="status" data-tag-status></p>
+      <nav class="tag-jump" aria-label="标签索引"><% let i=0; for(const [name] of tagGroups){ %><a href="#tag-group-<%= ++i %>"><%= name %></a><% } %></nav>
+      <div id="tag-index"><% let j=0; for(const [name,tags] of tagGroups){ %>
+        <section class="tag-cluster" id="tag-group-<%= ++j %>"><h2><%= name %></h2><ul>
+        <% tags.forEach(tag=>{ %><li data-tag-name="<%= tag.name %>"><a href="<%= url_for(tag.path) %>"><span><%= tag.name %></span><small><%= tag.length %></small></a></li><% }); %>
+        </ul></section><% } %></div>
+    </div>
+  <% } else { %><div class="reading-body standalone-body"><%- page.content %></div><% } %>
+</section>

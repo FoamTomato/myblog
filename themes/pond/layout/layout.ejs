@@ -1,0 +1,41 @@
+<%
+const routePath = '/' + path.replace(/^\/+/, '').replace(/index\.html$/, '');
+const home = routePath === '/';
+const post = page.layout === 'post';
+const absolute = new URL(routePath, config.url).href;
+const topic = page.category || page.tag;
+const period = page.year ? [page.year, page.month].filter(Boolean).join(' / ') : '';
+const section = page.title || topic || (is_archive() ? ('文章归档' + (period ? ' · ' + period : '')) : home ? '' : '技术文章');
+const pageTitle = home ? config.title : [section, page.current > 1 ? '第 ' + page.current + ' 页' : '', config.title].filter(Boolean).join(' · ');
+const description = page.description || (topic ? topic + '相关文章与技术笔记。' : config.description);
+const jsonld = post ? {
+  '@context':'https://schema.org','@type':'BlogPosting',headline:page.title,url:absolute,mainEntityOfPage:absolute,
+  description:page.description,datePublished:page.date.toISOString(),dateModified:(page.updated||page.date).toISOString(),
+  image:full_url_for(page.cover || '/img/pond-atlas.webp'),author:[{'@type':'Person', name:page.copyright_author || config.author, url:full_url_for('/about/')}]
+} : home ? {'@context':'https://schema.org','@type':'WebSite',name:config.title,alternateName:'Meow Pond',url:config.url+'/'} : null;
+const nav = [['/archives/','文章归档'],['/categories/','分类'],['/zh/daily/','科技日报'],['/about/','关于']];
+%><!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><%= pageTitle %></title>
+<meta name="author" content="<%= config.author %>"><meta name="theme-color" content="#f6f4eb">
+<%- open_graph({type:post?'article':'website',title:pageTitle,description,url:absolute,image:full_url_for(page.cover || '/img/pond-atlas.webp')}) %>
+<link rel="canonical" href="<%= absolute %>"><% if(page.noindex){ %><meta name="robots" content="noindex,follow"><% } %>
+<% for(const [name,content] of Object.entries(theme.site_verification)){ %><meta name="<%= name %>" content="<%= content %>"><% } %>
+<% if(jsonld){ %><script type="application/ld+json"><%- JSON.stringify(jsonld).replace(/</g,'\\u003c') %></script><% } %>
+<link rel="icon" type="image/svg+xml" href="/img/favicon.svg"><link rel="icon" sizes="32x32" href="/img/favicon.png">
+<script>try{if(localStorage.getItem("pond-theme")==="dark")document.documentElement.dataset.theme="dark"}catch{}</script>
+<link rel="stylesheet" href="<%- pond_asset('/css/pond.css') %>">
+<% if(home){ %><link rel="preload" as="image" href="/img/pond-atlas.webp"><link rel="stylesheet" href="<%- pond_asset('/css/home.css') %>"><script defer src="<%- pond_asset('/js/pond-hero.js') %>"></script><% } else { %><link rel="stylesheet" href="<%- pond_asset('/css/reading.css') %>"><script defer src="<%- pond_asset('/js/reading.js') %>"></script><% if(!post){ %><script defer src="<%- pond_asset('/js/pond-window.js') %>"></script><% } %><% } %>
+<script defer src="<%- pond_asset('/js/shell.js') %>"></script>
+<% if(theme.google_analytics){ %><script async src="https://www.googletagmanager.com/gtag/js?id=<%= theme.google_analytics %>"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','<%= theme.google_analytics %>');</script><% } %>
+<script async src="https://proxy.geotrax.work/tracker.js?site=xiaohang.site"></script>
+</head><body class="<%= home?'pond-front':'pond-inner' %>">
+<a class="pond-skip" href="#main-content">跳到正文</a>
+<header class="pond-mast"><div class="pond-mast-in">
+<a class="pond-wordmark" href="/" aria-label="喵喵鱼塘首页"><img src="/img/favicon.svg" width="36" height="36" alt=""><span>喵喵鱼塘</span></a>
+<nav class="pond-nav" aria-label="主导航" id="pond-nav"><% nav.forEach(([href,label])=>{ %><a href="<%= href %>"<% if(routePath.startsWith(href)){ %> aria-current="page"<% } %>><%= label %></a><% }) %></nav>
+<div class="pond-actions"><button type="button" class="pond-search-open" data-search-open aria-label="搜索文章"><i aria-hidden="true"></i><span>搜索</span><kbd aria-hidden="true">/</kbd></button><button type="button" class="pond-menu" aria-label="打开导航" aria-expanded="false" aria-controls="pond-nav"><i aria-hidden="true"></i></button></div>
+</div></header>
+<main id="main-content" tabindex="-1"><%- body %></main>
+<footer class="pond-footer"><a class="pond-sign" href="/"><img src="/img/favicon.svg" width="24" height="24" alt="">喵喵鱼塘</a><span>© <%= new Date().getFullYear() %> Foam</span><nav aria-label="页脚"><a href="/tags/">标签索引</a><a href="/zh/daily/">科技日报</a><a href="https://github.com/FoamTomato">GitHub ↗</a><button type="button" class="pond-theme-button" data-theme-button aria-pressed="false" hidden>深色阅读</button><a href="#main-content">回到顶部 ↑</a></nav></footer>
+<dialog id="pond-search" aria-labelledby="pond-search-title"><div class="pond-search-head"><h2 id="pond-search-title">搜索文章</h2><button type="button" data-search-close aria-label="关闭搜索">×</button></div><label for="pond-query">标题、主题或正文</label><input id="pond-query" type="search" autocomplete="off" placeholder="例如：Java 虚拟线程"><p class="pond-search-status" role="status"></p><ul class="pond-search-results"></ul></dialog>
+</body></html>

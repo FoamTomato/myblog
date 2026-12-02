@@ -1,0 +1,34 @@
+<%
+const view = typeof groupType === 'string' ? groupType : 'archive';
+const allPosts = site.posts.sort('-date').toArray();
+const years = new Map();
+for (const item of allPosts) {
+  const year = date(item.date, 'YYYY'), month = date(item.date, 'MM');
+  if (!years.has(year)) years.set(year, { count: 0, months: new Map() });
+  const group = years.get(year);
+  group.count++; group.months.set(month, (group.months.get(month) || 0) + 1);
+}
+const year = page.year ? String(page.year) : '', month = page.month ? String(page.month).padStart(2, '0') : '';
+const obj = view === 'category' ? site.categories.toArray().find(c=>c.name === page.category) : view === 'tag' ? site.tags.toArray().find(t=>t.name === page.tag) : null;
+const caption = view === 'category' ? '文章分类' : view === 'tag' ? '文章标签' : '文章归档';
+const heading = obj ? obj.name : year ? year + ' 年' + (month ? ' ' + Number(month) + ' 月' : '') : caption;
+const count = obj ? obj.length : year ? (month ? years.get(year).months.get(month) : years.get(year).count) : allPosts.length;
+%>
+<section class="pond-subpage pond-directory">
+  <header class="directory-masthead">
+    <div>
+      <nav class="reading-path" aria-label="当前位置"><a href="<%= url_for('/') %>">首页</a><span aria-hidden="true">/</span><% if (obj || year) { %><a href="<%= url_for(obj ? view === 'category' ? 'categories/' : 'tags/' : 'archives/') %>"><%= caption %></a><% } else { %><span><%= caption %></span><% } %></nav>
+      <h1><%= heading %></h1>
+      <p class="reading-caption"><span><%= count %></span> 篇文章</p>
+    </div>
+    <div class="directory-print" aria-hidden="true"></div>
+  </header>
+  <% if (view === 'archive') { %>
+  <nav aria-label="按年浏览" class="directory-filters"><a href="<%= url_for('archives/') %>" <%- year ? '' : 'aria-current="page"' %>>全部年份</a>
+    <% for(const [y, group] of years) { %><a href="<%= url_for('archives/' + y + '/') %>" <%- y === year ? 'aria-current="page"' : '' %>><%= y %><small><%= group.count %></small></a><% } %>
+  </nav>
+  <% if(year){ %><nav class="directory-months" aria-label="按月浏览"><% for (const [m] of years.get(year).months) { %><a href="<%= url_for('archives/' + year + '/' + m + '/') %>" <%- m === month ? 'aria-current="page"' : '' %>><%= Number(m) %> 月</a><% } %></nav><% } %>
+  <% } %>
+  <%- partial('partials/post-list', {entries:page.posts,groupByYear: !year && view === 'archive'}) %>
+  <% if (page.total > 1) { %><nav class="directory-pagination" aria-label="分页"><%- paginator({prev_text:'上一页',next_text:'下一页',mid_size:1,end_size:1}) %></nav><% } %>
+</section>

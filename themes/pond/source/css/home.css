@@ -1,0 +1,197 @@
+.pond-home {
+  --pond-ink: #193e35;
+  --pond-paper: #f6f4eb;
+  --pond-rust: #a2452c;
+  --pond-rule: #cecfc0;
+  --pond-muted: #526358;
+  --pond-serif: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "STSong", "SimSun", Georgia, serif;
+  background: var(--pond-paper);
+  color: var(--pond-ink);
+}
+.pond-home *, .pond-home *::before, .pond-home *::after { box-sizing: border-box; }
+.pond-home :is(h1,h2,h3,p,ol) { margin: 0; }
+.pond-home a { color: inherit; text-decoration: none; }
+.pond-home a:hover { text-decoration: underline; text-underline-offset: .23em; }
+.pond-home :focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
+
+.pond-scene {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #13362f;
+  color: #fffaf0;
+}
+.pond-scene-media, .pond-scene-media > *, .pond-scene::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.pond-scene-media { z-index: -2; }
+.pond-water-photo { display: block; object-fit: cover; object-position: 60% 58%; }
+.pond-water-surface { display: block; opacity: 0; }
+.pond-scene.is-rendered .pond-water-surface { opacity: 1; }
+.pond-scene.is-rendered .pond-water-photo, .pond-scene.is-rendered .pond-water-glimmer { visibility: hidden; }
+.pond-water-glimmer {
+  background: linear-gradient(118deg, transparent 40%, rgb(220 251 207 / .07) 54%, transparent 68%);
+  transform: translate3d(-24%,0,0);
+  opacity: 0;
+}
+.pond-scene::before {
+  content: "";
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(7 27 22 / .67), rgb(6 29 24 / .28) 37%, transparent 67%),
+              linear-gradient(0deg, rgb(7 26 20 / .17), transparent 34%);
+}
+.pond-scene-inner {
+  width: min(100% - clamp(40px, 11vw, 176px), 1280px);
+  margin-inline: auto;
+  min-height: clamp(435px, 38.8vw, 610px);
+  display: grid;
+  align-items: center;
+  padding-block: 54px 62px;
+}
+.pond-hero-copy { width: fit-content; max-width: 54%; }
+.pond-home .pond-byline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 1.12rem;
+  color: #e5eedf;
+  line-height: 1.35;
+  font-size: .78rem;
+  font-weight: 600;
+  letter-spacing: .12em;
+}
+.pond-byline::before { content: ""; width: 26px; height: 2px; background: #e68b65; }
+.pond-home #pond-title {
+  color: #fffaf2;
+  font: 600 clamp(4.5rem, 7.3vw, 8rem)/1.14 var(--pond-serif);
+  letter-spacing: -.045em;
+}
+.pond-home .pond-intro {
+  margin-top: clamp(18px, 2.1vw, 32px);
+  color: #f3f3e9;
+  font: 450 clamp(1rem, 1.12vw, 1.22rem)/1.75 var(--pond-serif);
+  letter-spacing: .035em;
+}
+.pond-hero-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 44px;
+  margin-top: clamp(17px, 2.1vw, 32px);
+  border-bottom: 1px solid rgb(247 245 229 / .7);
+  font-size: .9rem;
+}
+.pond-hero-link span { font: 500 1.1rem/1 Arial, sans-serif; }
+.pond-motion {
+  position: absolute;
+  inset: auto max(20px, 3vw) max(16px, 2vw) auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgb(255 253 235 / .65);
+  color: #fff;
+  background: rgb(9 31 26 / .42);
+  cursor: pointer;
+  transition: background .15s;
+}
+.pond-motion:hover { background: rgb(9 31 26 / .75); }
+.pond-touch {
+  position: absolute; inset: auto calc(max(20px, 3vw) + 50px) max(16px, 2vw) auto;
+  padding: 0 .65rem; min-height: 44px; border: 0; border-radius: 3px;
+  background: rgb(9 31 26 / .35); color: #fffaf2; font: inherit; font-size: .77rem;
+  cursor: pointer; letter-spacing: .08em;
+}
+.pond-touch:hover { background: rgb(9 31 26 / .6); }
+.pond-motion[hidden], .pond-touch[hidden], .pond-daily-date[hidden] { display: none; }
+.pond-motion span { height: 12px; width: 9px; border-inline: 2px solid currentColor; }
+.pond-motion[aria-pressed="true"] span {
+  width: 0; height: 0;
+  border: 0; border-block: 6px solid transparent; border-left: 9px solid currentColor;
+  margin-left: 3px;
+}
+.pond-home-reading {
+  width: min(100% - clamp(40px, 11vw, 176px), 1280px);
+  margin-inline: auto;
+  padding-block: clamp(45px, 5.1vw, 80px) clamp(70px, 7.4vw, 114px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(230px, .85fr);
+  gap: clamp(40px, 7.2vw, 110px);
+  align-items: start;
+  scroll-margin-top: 80px;
+}
+.pond-section-heading, .pond-daily-label, .pond-story-meta {
+  display: flex;
+  align-items: center;
+}
+.pond-section-heading {
+  justify-content: space-between;
+  gap: 20px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--pond-ink);
+}
+.pond-home .pond-section-heading h2 { font: 650 clamp(1.8rem, 2.5vw, 2.7rem)/1.15 var(--pond-serif); letter-spacing: -.045em; }
+.pond-archive-link, .pond-daily-link { display: inline-flex; align-items: center; gap: 9px; min-height: 32px; font-size: .84rem; font-weight: 560; }
+.pond-story-list { list-style: none; padding: 0; }
+.pond-story {
+  padding: 20px 0 22px;
+  border-bottom: 1px solid var(--pond-rule);
+  min-width: 0;
+}
+.pond-story-feature { padding-block: 26px 24px; }
+.pond-story-meta { flex-wrap: wrap; gap: 9px; color: var(--pond-muted); font-size: .72rem; letter-spacing: .055em; font-variant-numeric: tabular-nums; }
+.pond-story-meta a { color: var(--pond-rust); font-weight: 600; }
+.pond-story-meta i { width: 2px; height: 2px; background: #798575; border-radius: 50%; }
+.pond-home .pond-story h3 { margin: .5rem 0 0; font: 620 clamp(1.18rem, 1.7vw, 1.6rem)/1.48 var(--pond-serif); overflow-wrap: anywhere; }
+.pond-home .pond-story-feature h3 { font-size: clamp(1.55rem, 2.35vw, 2.45rem); line-height: 1.43; }
+.pond-home .pond-story p, .pond-home .pond-daily-summary {
+  line-height: 1.88; color: var(--pond-muted);
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+}
+.pond-home .pond-story p { margin-top: 10px; font-size: .93rem; -webkit-line-clamp: 2; }
+.pond-daily {
+  padding: 23px clamp(18px, 2vw, 34px) 25px;
+  background: #eaece1;
+  border-top: 3px solid #285345;
+}
+.pond-daily-label { gap: 9px; }
+.pond-daily-label > span { width: 9px; height: 9px; border: 2px solid #b4553a; border-radius: 50%; }
+.pond-home .pond-daily-label h2 { color: #325747; line-height: 1.4; font-family: inherit; font-size: .84rem; font-weight: 650; letter-spacing: .085em; }
+.pond-daily-date { display: block; margin-top: 25px; color: var(--pond-muted); font-size: .75rem; font-variant-numeric: tabular-nums; letter-spacing: .05em; }
+.pond-home .pond-daily h3 { margin: 10px 0 8px; font: 650 clamp(1.35rem, 1.85vw, 1.85rem)/1.45 var(--pond-serif); overflow-wrap: anywhere; }
+.pond-daily-date[hidden] + h3 { padding-top: 20px; }
+.pond-home .pond-daily-summary { font-size: .9rem; -webkit-line-clamp: 3; }
+.pond-daily-link { margin-top: 18px; color: #285345; border-bottom: 1px solid #819b83; }
+@media (max-width: 780px) {
+  .pond-home-reading { grid-template-columns: minmax(0, 1fr); gap: 30px; }
+  .pond-daily { padding: 20px 23px; }
+  .pond-hero-copy { max-width: 76%; }
+}
+@media (max-width: 540px) {
+  .pond-scene-inner { min-height: 420px; padding-block: 43px; align-items: start; }
+  .pond-hero-copy { max-width: 94%; }
+  .pond-home #pond-title { font-size: clamp(3.8rem, 14.5vw, 4.7rem); }
+  .pond-scene::before { background: linear-gradient(110deg, rgb(8 31 26 / .64), rgb(8 31 26 / .16) 82%); }
+  .pond-water-photo { object-position: 60% 58%; }
+  .pond-home .pond-byline { margin-bottom: 1rem; }
+  .pond-home .pond-intro { margin-top: 16px; }
+  .pond-hero-link { margin-top: 13px; }
+  .pond-home-reading { padding-block: 36px 58px; }
+}
+@keyframes pond-glimmer { 0%,100% { opacity: 0; transform: translate3d(-24%,0,0); } 42% { opacity: .68; } 80% { opacity: 0; transform: translate3d(31%,0,0); } }
+@keyframes pond-appear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes pond-recede { from { transform: scale(1); } to { transform: scale(1.055); } }
+@media (prefers-reduced-motion: no-preference) {
+  .pond-scene.is-live .pond-water-glimmer { animation: pond-glimmer 13s ease-in-out infinite; }
+  .pond-hero-copy { animation: pond-appear 620ms ease-out both; }
+  @supports (animation-timeline: view()) {
+    .pond-scene.is-live { view-timeline-name: --pond-leaving; }
+    .pond-scene.is-live .pond-scene-media { animation: pond-recede linear both; animation-timeline: --pond-leaving; animation-range: exit 0% exit 100%; }
+  }
+}
