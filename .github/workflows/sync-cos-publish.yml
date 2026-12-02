@@ -30,7 +30,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install COS SDK
-        run: pip install cos-python-sdk-v5
+        run: python -m pip install cos-python-sdk-v5 PyYAML==6.0.3
 
       - name: Sync posts from COS (dedup)
         id: sync

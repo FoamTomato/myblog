@@ -1,12 +1,25 @@
 ---
-title: "Spring AI 快速入门：Java 开发者集成 OpenAI 与本地大模型完整指南"
+title: "用 Spring AI 在 Spring Boot 中接入 OpenAI 和本地 Ollama"
 date: 2026-07-14 00:00:00
+tags:
+  - "Spring AI"
+  - "Spring Boot"
+  - "OpenAI"
+seo_keywords:
+  - "Spring AI 入门"
+  - "Spring Boot 大模型集成"
+  - "Ollama 本地模型"
+  - "ChatClient"
+seo_long_tail:
+  - "Spring Boot 如何分别接入 OpenAI 和本地 Ollama 模型"
+  - "Spring AI 如何将模型输出转换成 Java 对象"
 categories:
   - AI与大模型
-description: 本文面向有Spring Boot基础的Java后端开发者，系统讲解如何借助Spring AI框架快速集成OpenAI云端API与Ollama本地大模型，涵盖项目初始化、配置、核心接口编写、结构化输出、RAG及Function Calling等完整链路，是Java工程师转型AI应用开发的实用入门指南。
+description: "从同一个 Spring Boot 项目出发，分别配置 OpenAI API 和本地 Ollama，使用 ChatClient 发送请求，再将模型输出映射为 Java 对象。后半部分给出函数调用与 RAG 检索示例。"
 permalink: ai-llm/spring-ai-quickstart-java-openai-local-llm-guide/
 redirect_from:
   - "2026/07/14/spring-ai-quickstart-java-openai-local-llm-guide/"
+updated: 2026-12-02T10:11:54+00:00
 ---
 
 ![Spring AI 快速入门：Java 开发者集成 OpenAI 与本地大模型完整指南](https://seo-resouce.pandaclaws.ai/ai-generated-pro/20260702/spring-ai-quickstart-java-openai-local-llm-integration-guide.png?v=1782972092)  

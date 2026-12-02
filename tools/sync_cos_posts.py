@@ -16,6 +16,7 @@
 """
 import os, sys, re, json, hashlib, io
 
+import yaml
 from qcloud_cos import CosConfig, CosS3Client
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -284,7 +285,7 @@ def _first_paragraph(body):
     return ''
 
 
-def normalize_frontmatter(text, stem):
+def normalize_frontmatter(text, stem, keep_description=False):
     """补齐 front-matter 的 permalink / categories / description 三项后返回新文本。
 
     已有的字段一律不覆盖 —— COS 上游若已写对,这里不该改它。
@@ -322,7 +323,7 @@ def normalize_frontmatter(text, stem):
     # 3) description:缺失或过短(< 50 字)时从正文首段截取
     desc_m = re.search(r'^description:\s*(.*)$', fm, re.M)
     cur_desc = (desc_m.group(1).strip().strip('"\'') if desc_m else '')
-    if len(cur_desc) < 50:
+    if not keep_description and len(cur_desc) < 50:
         para = _first_paragraph(body)
         if para:
             new_desc = para[:150].rstrip('，,。;；、 ')
@@ -334,6 +335,43 @@ def normalize_frontmatter(text, stem):
                     lines.append(f'description: {_yaml_escape(new_desc)}')
 
     return '---\n' + '\n'.join(lines) + '\n---\n' + body
+
+
+EDITORIAL_FIELDS = {'seo_keywords', 'seo_long_tail', 'tags', 'title', 'description', 'permalink'}
+
+
+def _metadata_node(front):
+    # Keep scalar spelling and YAML types (notably timestamps), sequences and multiline values.
+    # compose/serialize work with representation nodes, without constructing Python objects.
+    node = yaml.compose(front, Loader=yaml.SafeLoader)
+    if not isinstance(node, yaml.MappingNode):
+        raise ValueError('文章 front matter 必须是 YAML 映射')
+    return node
+
+
+def prepare_post(text, stem, previous=None):
+    """Refresh an edited COS post's body and upstream fields, retaining its local editorial fields."""
+    local, _ = _split_fm(previous or '')
+    if not local or ('seo_keywords' not in local and 'seo_long_tail' not in local):
+        return normalize_frontmatter(text, stem)
+    old = _metadata_node(local)
+    if not any(k.value in ('seo_keywords', 'seo_long_tail') and
+               isinstance(v, yaml.SequenceNode) and v.value for k, v in old.value):
+        return normalize_frontmatter(text, stem)
+    upstream, body = _split_fm(text.replace('\r\n', '\n'))
+    if upstream is None:
+        return '---\n' + local + '\n---\n' + body
+    merged = _metadata_node(upstream)
+    curated = {key.value: (key, value) for key, value in old.value if key.value in EDITORIAL_FIELDS}
+    upstream_fields = {key.value for key, _ in merged.value}
+    for key, value in old.value:
+        if key.value in ('redirect_from', 'updated') and key.value not in upstream_fields:
+            curated[key.value] = (key, value)
+    merged.value = [(key, value) for key, value in merged.value if key.value not in curated]
+    merged.value.extend(curated.values())
+    header = yaml.serialize(merged, Dumper=yaml.SafeDumper, allow_unicode=True)
+    return normalize_frontmatter('---\n' + header + '---\n' + body, stem,
+                                 keep_description='description' in curated)
 
 
 def existing_index():
@@ -450,8 +488,11 @@ def main():
         title = parse_title(text)
         # 若该 key 之前已写过某文件名,优先复用它(更新场景,原地覆盖)
         fn = (prev or {}).get('filename')
+        previous = None
         if fn and fn in ex_names:
             target = fn  # 覆盖更新
+            with open(os.path.join(POSTS_DIR, target), encoding='utf-8') as existing:
+                previous = existing.read()
         else:
             fn = safe_filename(key, title, ex_names)
             target = fn
@@ -459,7 +500,7 @@ def main():
 
         # front-matter 规范化必须放在 target 定下来之后:permalink 末段要等于文件名 stem。
         # body_sha256 只对正文算 hash(不含 front-matter),所以补字段不影响上面的去重判定。
-        text = normalize_frontmatter(text, os.path.splitext(target)[0])
+        text = prepare_post(text, os.path.splitext(target)[0], previous)
 
         open(os.path.join(POSTS_DIR, target), 'w', encoding='utf-8').write(text)
         ex_hashes.add(h)

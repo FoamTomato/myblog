@@ -1,12 +1,25 @@
 ---
-title: "Java 虚拟线程（Project Loom）完全指南：原理、用法与性能基准测试"
+title: "Java 21 虚拟线程的挂载机制、Spring Boot 配置与 I/O 性能"
 date: 2026-07-13 00:00:00
+tags:
+  - "Java21"
+  - "虚拟线程"
+  - "Spring Boot"
+seo_keywords:
+  - "Java 21 虚拟线程"
+  - "Project Loom"
+  - "载体线程"
+  - "Spring Boot 虚拟线程"
+seo_long_tail:
+  - "Spring Boot 3.2 如何启用虚拟线程"
+  - "JDK 21 虚拟线程遇到阻塞 I/O 时如何释放载体线程"
 categories:
   - Java新特性
-description: 本文系统讲解Java虚拟线程（Project Loom / JDK 21 GA）的原理、创建方式、Spring Boot集成、性能基准测试及常见陷阱（Pinning、ThreadLocal、CPU密集误区），面向Java后端开发者。核心结论：虚拟线程是I/O密集型高并发场景下平台线程与响应式编程的最优平衡，Spring Boot 3.2+项目一行配置即可启用，迁移成本极低、收益显著。
+description: "从 JDK 21 的载体线程、挂载和卸载入手，看阻塞 I/O 如何影响虚拟线程的调度。文中给出按任务创建虚拟线程的代码、Spring Boot 3.2 配置，以及阅读模拟 I/O 基准数据时应考虑的条件。"
 permalink: java/java-virtual-threads-project-loom-complete-guide/
 redirect_from:
   - "2026/07/13/java-virtual-threads-project-loom-complete-guide/"
+updated: 2026-12-02T10:11:54+00:00
 ---
 
 ![Java Virtual Threads Project Loom Complete Guide Cover](https://seo-resouce.pandaclaws.ai/ai-generated-pro/20260702/java-virtual-threads-project-loom-complete-guide.png?v=1782972092)  
