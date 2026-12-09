@@ -6,13 +6,13 @@
   min-height: 100svh;
 }
 .pond-front #main-content { display: flex; flex: 1 0 auto; }
-.pond-front .pond-footer { min-height: var(--front-footer); }
+.pond-front .pond-footer { min-height: var(--front-footer); border:0; }
+.pond-front .pond-mast-in { border-bottom:0; }
 .pond-home {
   --water: #b7d7d7;
   --lead: rgb(239 248 239 / .82);
   --index: rgb(231 246 239 / .67);
   --crest: rgb(255 255 249 / .74);
-  --bank: rgb(57 112 119 / .28);
   --primary: #164e51;
   --on-primary: #f4faf2;
   flex: 1;
@@ -21,13 +21,13 @@
 }
 :root[data-theme="dark"] .pond-home {
   --water: #153237; --lead: rgb(21 46 49 / .86); --index: rgb(23 55 59 / .76);
-  --crest: rgb(181 223 217 / .21); --bank: rgb(7 23 30 / .46);
+  --crest: rgb(181 223 217 / .21);
   --primary: #ade1d3; --on-primary: #11383b;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .pond-home {
     --water: #153237; --lead: rgb(21 46 49 / .86); --index: rgb(23 55 59 / .76);
-    --crest: rgb(181 223 217 / .21); --bank: rgb(7 23 30 / .46);
+    --crest: rgb(181 223 217 / .21);
     --primary: #ade1d3; --on-primary: #11383b;
   }
 }
@@ -47,7 +47,7 @@
   position: relative; width: 100%;
   min-height: calc(100vh - var(--front-footer)); min-height: calc(100svh - var(--front-footer));
   display: flex; flex-direction: column; justify-content: center;
-  padding-block: clamp(100px, 16vh, 170px) clamp(68px, 11vh, 115px);
+  padding-block: clamp(90px, 12.2vh, 146px) clamp(61px, 8vh, 83px);
 }
 .pond-home-reading {
   width: var(--shell-width); margin-inline: auto;
@@ -56,15 +56,16 @@
 }
 .pond-daily, .pond-home-posts {
   min-width: 0; position: relative;
-  border: 1px solid var(--crest); border-bottom-color: var(--bank);
-  box-shadow: inset 0 1px 0 var(--crest),0 15px 40px -26px var(--shade);
+  box-shadow:0 15px 40px -26px var(--shade);
 }
 .pond-daily {
-  padding: clamp(24px,3.3vw,53px);
-  border-radius: 8px 20px 20px 8px;
-  border-inline-start: 3px solid var(--primary);
+  --lead-padding: clamp(21px,2.6vw,39px);
+  padding: var(--lead-padding);
+  overflow:hidden;
+  border-radius: 19px;
   background: var(--surface);
 }
+.pond-daily-cover { display:block; width:calc(100% + 2 * var(--lead-padding)); height:clamp(89px,14vh,144px); max-width:none; object-fit:cover; object-position:center 52%; margin:calc(-1 * var(--lead-padding)) calc(-1 * var(--lead-padding)) 19px; }
 .pond-home-posts { padding: clamp(20px,2.2vw,36px); background: var(--surface); border-radius: 15px; }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .pond-daily {
@@ -80,38 +81,37 @@
 }
 .pond-edition-line { justify-content: space-between; flex-wrap: wrap; gap: .4rem 1rem; }
 .pond-daily-label { gap: .6rem; color: var(--primary); font: 700 .95rem/1.35 var(--serif); letter-spacing: .055em; }
-.pond-daily-label svg { flex-shrink: 0; }
 .pond-daily-date, .pond-story time {
   font: 500 .76rem/1.35 "SFMono-Regular", Consolas, monospace; color: var(--muted);
   letter-spacing: .025em; font-variant-numeric: tabular-nums;
 }
 .pond-daily-date:empty { display: none; }
 .pond-home #pond-title {
-  margin: clamp(19px,2.35vw,36px) 0 .47em; overflow-wrap: anywhere;
-  color: var(--ink); font: 700 clamp(2rem,3.35vw,3.48rem)/1.21 var(--serif);
+  margin: .34em 0 .42em; overflow-wrap: anywhere;
+  color: var(--ink); font: 700 clamp(1.95rem,3.05vw,3.12rem)/1.22 var(--serif);
   letter-spacing: -.042em; text-wrap: pretty;
 }
 .pond-home .pond-daily-title:hover, .pond-story h3 a:hover { color: var(--tide); }
 .pond-home .pond-daily-summary { color: var(--text); font-size: clamp(.94rem,1.11vw,1.13rem); line-height: 1.8; overflow-wrap: anywhere; }
 .pond-daily-summary:empty { display: none; }
 .pond-daily-link {
-  display: inline-flex; gap: .8rem; margin-top: clamp(20px,2.1vw,30px); padding: .6rem 1rem;
+  display: inline-flex; gap: .8rem; margin-top: clamp(14px,1.65vw,23px); padding: .6rem 1rem;
   min-height: 42px; border-radius: 7px; background: var(--primary); color: var(--on-primary);
   font-size: .88rem; font-weight: 650;
 }
 .pond-home .pond-daily-link:hover { text-decoration: none; box-shadow: 0 3px 12px var(--shade); }
 .pond-daily-link svg, .pond-archive-link svg { transition: transform .18s ease; }
 .pond-daily-link:hover svg, .pond-archive-link:hover svg { transform: translate(2px,-2px); }
-.pond-section-heading { justify-content: space-between; flex-wrap: wrap; gap: .2rem .8rem; border-bottom: 1px solid var(--line); padding-bottom: .8rem; }
+.pond-section-heading { justify-content: space-between; flex-wrap: wrap; gap: .2rem .8rem; padding-bottom: .48rem; }
 .pond-home .pond-section-heading h2 { font: 680 clamp(1.36rem,1.8vw,1.82rem)/1.35 var(--serif); letter-spacing: -.035em; }
 .pond-archive-link { gap: .35rem; min-height: 32px; color: var(--tide); font-size: .79rem; font-weight: 650; white-space: nowrap; }
 .pond-story-list { list-style: none; padding: 0; }
-.pond-story-list li + li { border-top: 1px solid var(--line); }
-.pond-story { padding: clamp(12px,1.25vw,18px) 0; }
+.pond-story { display:flex; align-items:center; gap:12px; padding:clamp(8px,.83vw,13px) 0; }
+.pond-story-thumb { display:block; width:clamp(48px,4.5vw,67px); height:auto; aspect-ratio:1; object-fit:cover; border-radius:8px; flex:none; }
 .pond-story-list li:last-child .pond-story { padding-bottom: 0; }
-.pond-story time { display: block; font-size: .7rem; }
+.pond-story time { display: block; font-size: .7rem; margin-top:.33rem; }
 .pond-home .pond-story h3 {
-  margin-top: .3rem; color: var(--ink); font: 630 clamp(1.02rem,1.26vw,1.28rem)/1.42 var(--serif);
+  color: var(--ink); font: 630 clamp(1.02rem,1.26vw,1.28rem)/1.42 var(--serif);
   letter-spacing: -.013em; overflow-wrap: anywhere;
 }
 .pond-scene-tools {
@@ -132,13 +132,14 @@
   .pond-front { --front-footer: 86px; }
   .pond-home-reading { grid-template-columns: minmax(0,1fr); gap: 15px; }
   .pond-scene-hero { padding-block: 96px 67px; }
-  .pond-daily { padding: clamp(20px,4.4vw,34px); }
-  .pond-home #pond-title { font-size: clamp(1.75rem,4.8vw,2.45rem); margin: 15px 0 .45em; }
+  .pond-daily { --lead-padding: clamp(17px,4.4vw,31px); }
+  .pond-daily-cover { height:clamp(79px,10vh,108px); margin-bottom:14px; }
+  .pond-home #pond-title { font-size: clamp(1.72rem,4.8vw,2.45rem); margin: 9px 0 .38em; }
   .pond-home .pond-daily-summary { font-size: .91rem; line-height: 1.7; }
   .pond-daily-link { min-height: 40px; margin-top: 15px; }
   .pond-home-posts { padding: 16px clamp(18px,4.4vw,34px) 17px; }
   .pond-section-heading { padding-bottom: 5px; }
-  .pond-story { padding: 11px 0; }
+  .pond-story { padding:7px 0; }
   .pond-story time { font-size: .67rem; }
   .pond-scene-tools { bottom: 14px; }
 }
@@ -148,28 +149,30 @@
 }
 @media (max-width: 480px) {
   .pond-scene-hero { padding-block: 83px 61px; }
-  .pond-home #pond-title { font-size: clamp(1.62rem,6.75vw,1.96rem); line-height: 1.22; }
+  .pond-home #pond-title { font-size: clamp(1.52rem,6.2vw,1.85rem); line-height: 1.21; }
   .pond-daily-label { font-size: .86rem; }
-  .pond-daily-label svg { width: 20px; }
   .pond-daily-date { font-size: .68rem; }
   .pond-home .pond-daily-summary { font-size: .86rem; }
-  .pond-story { padding: 10px 0; }
-  .pond-home .pond-story h3 { font-size: 1.01rem; margin-top: .2rem; }
+  .pond-daily-cover { height:74px; }
+  .pond-story { padding:7px 0; }
+  .pond-home .pond-story h3 { font-size: .98rem; }
 }
 @media (max-width: 480px) and (max-height: 740px) {
   .pond-scene-hero { padding-top: 75px; }
-  .pond-daily { padding: 16px 17px; }
+  .pond-daily { --lead-padding:17px; }
+  .pond-daily-cover { height:53px; margin-bottom:11px; }
   .pond-home #pond-title { margin-top: 10px; }
   .pond-home .pond-daily-summary {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
   .pond-home-posts { padding: 13px 16px; }
-  .pond-story { display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: baseline; gap: .65rem; padding: 9px 0; }
+  .pond-story { gap:.65rem; padding:6px 0; }
+  .pond-story-thumb { width:42px; }
   .pond-home .pond-story h3 { margin: 0; }
 }
 @media (max-height: 700px) and (min-width: 831px) {
   .pond-scene-hero { padding-block: 93px 56px; }
-  .pond-daily { padding: 23px 30px; }
+  .pond-daily { --lead-padding:23px; }
   .pond-home #pond-title { margin-top: 13px; font-size: clamp(1.95rem,3.1vw,2.82rem); }
   .pond-daily-link { margin-top: 15px; }
 }

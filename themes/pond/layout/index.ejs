@@ -14,8 +14,9 @@
     <div class="pond-scene-hero">
       <div class="pond-home-reading">
         <article class="pond-daily" aria-labelledby="pond-title">
+          <img class="pond-daily-cover" src="<%- pond_asset('/img/briefing-illustration.webp') %>" alt="" width="820" height="460" decoding="async">
           <div class="pond-edition-line">
-            <p class="pond-daily-label"><svg class="pond-glyph" aria-hidden="true" focusable="false" width="24" height="16" viewBox="0 0 24 16"><use href="#pond-glyph-ripple"></use></svg>AI 科技日报</p>
+            <p class="pond-daily-label">AI 科技日报</p>
             <time class="pond-daily-date" data-brief-field="date" datetime=""></time>
           </div>
           <h1 id="pond-title"><a class="pond-daily-title" data-brief-field="title" href="/zh/daily/">最新一期 AI 科技日报</a></h1>
@@ -30,8 +31,13 @@
           <ol class="pond-story-list">
           <% site.posts.sort('-date').limit(3).forEach(function(post) { %>
             <li><article class="pond-story">
-              <time datetime="<%= date(post.date,'YYYY-MM-DD') %>"><%= date(post.date,'YYYY.MM.DD') %></time>
-              <h3><a href="<%= url_for(post.path) %>"><%= post.title %></a></h3>
+              <% if (post.home_thumbnail) { %>
+                <img class="pond-story-thumb" src="<%- pond_asset(post.home_thumbnail) %>" alt="" width="144" height="144" decoding="async">
+              <% } %>
+              <div>
+                <h3><a href="<%= url_for(post.path) %>"><%= post.title %></a></h3>
+                <time datetime="<%= date(post.date,'YYYY-MM-DD') %>"><%= date(post.date,'YYYY.MM.DD') %></time>
+              </div>
             </article></li>
           <% }); %>
           </ol>

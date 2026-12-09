@@ -17,6 +17,7 @@ categories:
   - AI与大模型
 description: "从同一个 Spring Boot 项目出发，分别配置 OpenAI API 和本地 Ollama，使用 ChatClient 发送请求，再将模型输出映射为 Java 对象。后半部分给出函数调用与 RAG 检索示例。"
 permalink: ai-llm/spring-ai-quickstart-java-openai-local-llm-guide/
+home_thumbnail: /img/thumbnails/spring-ai.webp
 redirect_from:
   - "2026/07/14/spring-ai-quickstart-java-openai-local-llm-guide/"
 updated: 2026-12-02T10:11:54+00:00
