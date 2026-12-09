@@ -158,15 +158,16 @@
   .pond-home .pond-story h3 { font-size: .98rem; }
 }
 @media (max-width: 480px) and (max-height: 740px) {
-  .pond-scene-hero { padding-top: 75px; }
+  .pond-scene-hero { padding-top: 70px; }
+  .pond-home-reading { gap: 12px; }
   .pond-daily { --lead-padding:17px; }
-  .pond-daily-cover { height:53px; margin-bottom:11px; }
+  .pond-daily-cover { height:45px; margin-bottom:9px; }
   .pond-home #pond-title { margin-top: 10px; }
   .pond-home .pond-daily-summary {
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   }
   .pond-home-posts { padding: 13px 16px; }
-  .pond-story { gap:.65rem; padding:6px 0; }
+  .pond-story { gap:.65rem; padding:5px 0; }
   .pond-story-thumb { width:42px; }
   .pond-home .pond-story h3 { margin: 0; }
 }
