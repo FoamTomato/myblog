@@ -49,4 +49,16 @@
       </div>
     </div>
   </section>
+  <section class="pond-search-studies" aria-labelledby="pond-search-studies-title" data-search-case-links>
+    <h2 id="pond-search-studies-title">GEO 与 SEO 实测</h2>
+    <ul>
+      <% (site.data.search_case_studies || []).forEach(function(study) { %>
+        <li>
+          <a href="https://news.xiaohang.site<%= study.editions.zh.path %>"><%= study.editions.zh.title %></a>
+          <a lang="zh-Hant" hreflang="zh-Hant" aria-label="<%= study.editions['zh-hant'].title %>" href="https://news.xiaohang.site<%= study.editions['zh-hant'].path %>">繁體</a>
+          <a lang="en" hreflang="en" aria-label="<%= study.editions.en.title %>" href="https://news.xiaohang.site<%= study.editions.en.path %>">English</a>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
 <% } %>

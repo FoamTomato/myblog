@@ -1,0 +1,56 @@
+[
+  {
+    "key": "search-console-guide",
+    "section": "seo",
+    "editions": {
+      "zh": {
+        "path": "/zh/seo/google-search-console-discovered-not-indexed/",
+        "title": "Search Console 已发现却没抓取怎么查"
+      },
+      "zh-hant": {
+        "path": "/zh-hant/seo/google-search-console-discovered-not-indexed/",
+        "title": "Search Console 已發現卻未檢索怎麼查"
+      },
+      "en": {
+        "path": "/en/seo/google-search-console-discovered-not-indexed/",
+        "title": "Search Console: discovered with no last crawl"
+      }
+    }
+  },
+  {
+    "key": "730dedb504",
+    "section": "geo",
+    "editions": {
+      "zh": {
+        "path": "/zh/geo/geo%E5%8F%AF%E8%A7%81%E5%BA%A6%E6%98%AF%E5%90%A6%E5%B8%A6%E6%9D%A5%E5%95%86%E4%B8%9A%E4%BB%B7%E5%80%BC-%E4%BB%8E%E6%8F%90%E5%8F%8A%E7%8E%87%E8%BD%AC%E5%90%91%E5%86%B3%E7%AD%96%E8%A6%86%E7%9B%96-730dedb504/",
+        "title": "GEO 可见度如何转化为商业价值"
+      },
+      "zh-hant": {
+        "path": "/zh-hant/geo/geo%E5%8F%AF%E8%A6%8B%E5%BA%A6%E6%98%AF%E5%90%A6%E5%B8%B6%E4%BE%86%E5%95%86%E6%A5%AD%E5%83%B9%E5%80%BC-%E5%BE%9E%E6%8F%90%E5%8F%8A%E7%8E%87%E8%BD%89%E5%90%91%E6%B1%BA%E7%AD%96%E8%A6%86%E8%93%8B-730dedb504/",
+        "title": "GEO 能見度如何轉化為商業價值"
+      },
+      "en": {
+        "path": "/en/geo/does-geo-visibility-create-business-value-moving-from-me-730dedb504/",
+        "title": "Does AI search visibility bring business value?"
+      }
+    }
+  },
+  {
+    "key": "fee7f39100",
+    "section": "seo",
+    "editions": {
+      "zh": {
+        "path": "/zh/seo/google-%E9%A2%84%E5%85%AC%E5%91%8A-2026-%E5%B9%B4-12-%E6%9C%88%E6%A0%B8%E5%BF%83%E6%9B%B4%E6%96%B0-%E7%BD%95%E8%A7%81%E6%8F%90%E5%89%8D%E9%80%9A%E7%9F%A5-%E6%B6%89%E5%8F%8A%E9%95%BF%E5%A4%8D%E6%9D%82%E9%97%AE%E9%A2%98%E4%B8%8E%E4%B8%AA%E6%80%A7%E5%8C%96%E7%BB%93%E6%9E%9C%E6%94%B9%E8%BF%9B-fee7f39100/",
+        "title": "Google 12 月核心更新预告与抓取对照"
+      },
+      "zh-hant": {
+        "path": "/zh-hant/seo/google-%E9%A0%90%E5%85%AC%E5%91%8A-2026-%E5%B9%B4-12-%E6%9C%88%E6%A0%B8%E5%BF%83%E6%9B%B4%E6%96%B0-%E7%BD%95%E8%A6%8B%E6%8F%90%E5%89%8D%E9%80%9A%E7%9F%A5-%E6%B6%89%E5%8F%8A%E9%95%B7%E8%A4%87%E9%9B%9C%E5%95%8F%E9%A1%8C%E8%88%87%E5%80%8B%E6%80%A7%E5%8C%96%E7%B5%90%E6%9E%9C%E6%94%B9%E9%80%B2-fee7f39100/",
+        "title": "Google 12 月核心更新預告與檢索對照"
+      },
+      "en": {
+        "path": "/en/seo/google-pre-announces-december-2026-core-update-rare-adva-fee7f39100/",
+        "title": "Google’s December core update announcement"
+      }
+    }
+  }
+]
