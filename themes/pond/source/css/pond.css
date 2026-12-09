@@ -67,11 +67,9 @@ button { color: inherit; cursor: pointer; }
 .pond-mast-in { min-height: 78px; gap: clamp(22px, 4vw, 68px); border-bottom: 1px solid var(--line); }
 .pond-wordmark, .pond-sign { display: inline-flex; align-items: center; gap: .64rem; white-space: nowrap; color: var(--ink); text-decoration: none; }
 .pond-wordmark { font: 700 1.31rem/1 var(--serif); letter-spacing: .065em; }
-.pond-wordmark img { width: 43px; height: 43px; }
-:root[data-theme="dark"] :is(.pond-wordmark,.pond-sign) img { filter: brightness(0) invert(.92); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme]) :is(.pond-wordmark,.pond-sign) img { filter: brightness(0) invert(.92); } }
+.pond-wordmark img { width: 43px; height: 43px; border-radius: 9px; }
 .pond-sign { font: 650 1.03rem/1 var(--serif); }
-.pond-sign img { width: 30px; height: 30px; }
+.pond-sign img { width: 30px; height: 30px; border-radius: 6px; }
 .pond-nav { margin-left: auto; display: flex; align-items: center; gap: clamp(1.2rem, 2.65vw, 2.8rem); }
 .pond-nav a, .pond-footer nav a { position: relative; text-decoration: none; }
 .pond-nav a { padding: .5rem 0; font-size: .88rem; font-weight: 580; letter-spacing: .035em; }
