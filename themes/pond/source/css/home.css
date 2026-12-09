@@ -5,19 +5,9 @@
   min-height: 100vh;
   min-height: 100svh;
 }
-.pond-front #main-content { display: flex; flex-direction: column; flex: 1 0 auto; }
+.pond-front #main-content { display: flex; flex: 1 0 auto; }
 .pond-front .pond-footer { min-height: var(--front-footer); border:0; }
 .pond-front .pond-mast-in { border-bottom:0; }
-.pond-search-studies {
-  width: var(--shell-width);
-  margin: 0 auto;
-  padding-block: clamp(24px, 4vw, 48px);
-}
-.pond-search-studies h2 { margin: 0 0 .9rem; font-size: 1.25rem; }
-.pond-search-studies ul { list-style: none; display: grid; gap: .65rem; padding: 0; margin: 0; }
-.pond-search-studies li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .9rem; }
-.pond-search-studies a { text-underline-offset: .2em; overflow-wrap: anywhere; }
-.pond-search-studies a[hreflang] { font-size: .85rem; }
 .pond-home {
   --water: #b7d7d7;
   --lead: rgb(239 248 239 / .82);

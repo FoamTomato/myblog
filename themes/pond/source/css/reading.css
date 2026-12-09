@@ -64,7 +64,7 @@
 .reading-layout.has-contents{grid-template-columns:clamp(165px,18%,225px) minmax(0,890px);justify-content:center}
 .reading-layout.without-contents,.standalone-body{width:100%;max-width:890px;margin-inline:auto}
 .reading-column,.reading-rail{min-width:0}
-.reading-rail{position:sticky;top:calc(var(--header-height,66px) + 20px);max-height:calc(100vh - 115px);overflow:auto;overscroll-behavior:contain;padding:0 .7rem .25rem 0;scrollbar-width:thin;scrollbar-color:var(--r-line) transparent}
+.reading-rail{position:sticky;top:calc(var(--header-height,66px) + 20px);max-height:calc(100vh - 115px);overflow:auto;overscroll-behavior:contain;padding:0 .7rem .25rem 0}
 .reading-rail details{padding:1rem;border:1px solid var(--rim);border-radius:15px;background:var(--veil)}
 .reading-rail summary,.reading-share summary{cursor:pointer;font-weight:650}
 .reading-rail summary{padding:0 0 .7rem;border-bottom:1px solid var(--r-line);font-size:.86rem}

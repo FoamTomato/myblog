@@ -45,6 +45,9 @@
   }
 }
 *, *::before, *::after { box-sizing: border-box; }
+/* Keep native scrolling and hide scrollbar chrome on pages and nested content. */
+:where(*) { scrollbar-width: none; }
+:where(*)::-webkit-scrollbar { display: none; }
 html { scroll-behavior: smooth; scroll-padding-top: 20px; }
 body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "Pond Latin", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-underline-offset: .23em; }
