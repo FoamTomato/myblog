@@ -55,20 +55,33 @@ export function createCanvasPond(canvas, fish) {
       const brush = brushes.get(f),
         minor = brush.minor;
       const facing = Math.round(f.heading * (minor ? 27 : 65));
-      const beat = Math.floor(f.beatPhase * (minor ? 3 : 8));
+      const beat = Math.floor(f.beatPhase * (minor ? 4 : 7));
+      const fins = Math.floor(f.finPhase * (minor ? 2 : 5));
+      const effort = Math.round(f.effort * 10);
       const curvature = Math.round(f.bellyTurn * 13);
       const depth = Math.round(f.depth * 12);
       const feeding = time - f.peckAt < 0.36 && time >= f.peckAt;
       if (
         brush.facing === facing &&
         brush.beat === beat &&
+        brush.fins === fins &&
+        brush.effort === effort &&
         brush.curvature === curvature &&
         brush.depth === depth &&
         brush.feeding === feeding &&
         brush.dark === dark
       )
         continue;
-      Object.assign(brush, { facing, beat, curvature, depth, feeding, dark });
+      Object.assign(brush, {
+        facing,
+        beat,
+        fins,
+        effort,
+        curvature,
+        depth,
+        feeding,
+        dark,
+      });
       const side = brush.side,
         half = side * pixel * 0.5;
       pen.setTransform(1, 0, 0, 1, 0, 0);

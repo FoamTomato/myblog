@@ -3,6 +3,8 @@
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const tau = Math.PI * 2;
 const between = (lo, hi) => lo + Math.random() * (hi - lo);
+const follow = (value, target, dt, rate) =>
+  value + (target - value) * (1 - Math.exp(-dt * rate));
 
 const residentModes = {
   surface: ['roam', 'rise', 'roam', 'upstream', 'rise', 'rest'],
@@ -22,9 +24,9 @@ export function createPondMotion(compact = false) {
   // Starting habitats place the small schools in different reaches of the water.
   // Sizes are in world units (the largest adult is about 95 CSS pixels at rest).
   const residents = [
-    ['cinnabar', 0.347, 0.62, 0.37, 'surface'],
-    ['indigo', 0.329, 0.84, 0.19, 'shade'],
-    ['amber', 0.268, 0.45, 0.6, 'forage'],
+    ['cinnabar', 0.347, 0.75, 0.145, 'surface'],
+    ['indigo', 0.329, 0.9, 0.27, 'shade'],
+    ['amber', 0.268, 0.39, 0.84, 'forage'],
     ['ink', 0.222, 0.84, 0.7, 'patrol'],
     ['loach', 0.216, 0.19, 0.5, 'bed'],
     ['bitterling', 0.157, 0.53, 0.25, 'reed'],
@@ -64,6 +66,9 @@ export function createPondMotion(compact = false) {
       homeX: sx,
       homeZ: sy,
       holding: false,
+      holdHeading: heading,
+      wary: tiny || habitat === 'reed',
+      swift: tiny || style === 'bitterling',
       formation: between(-0.45, 0.45),
       nextSip: between(6, 21),
       size: 1,
@@ -81,8 +86,10 @@ export function createPondMotion(compact = false) {
       depth: habitat === 'bed' ? between(0.64, 0.79) : between(0.21, 0.54),
       speed: between(0.22, 0.46),
       effort: 0.32,
-      drive: 0.27,
-      nextKick: between(0.15, 2.8),
+      strokeAt: -0.38,
+      strokePower: between(0.45, 0.75),
+      nextStroke: between(0.25, 1.65),
+      finPhase: phase,
       gait: (tiny ? 1.2 : 1) * between(0.82, 1.14),
       tailLength: between(0.89, 1.13),
       girth:
@@ -213,6 +220,7 @@ export function createPondMotion(compact = false) {
       // Hold position facing into the slow eastward current.
       f.holding = true;
       angle = Math.PI + between(-0.36, 0.36);
+      f.holdHeading = angle;
       tx = f.x + Math.cos(angle) * 1.12;
       tz = f.z + Math.sin(angle) * 1.12;
     }
@@ -259,6 +267,11 @@ export function createPondMotion(compact = false) {
       if (visitor) {
         crumb.guest = visitor.id;
         visitor.meal = crumb;
+        // React immediately, with nearby fish starting at slightly different times.
+        visitor.nextStroke = Math.min(
+          visitor.nextStroke,
+          elapsed + between(0.02, 0.24)
+        );
       }
     }
   }
@@ -273,7 +286,7 @@ export function createPondMotion(compact = false) {
     }
   }
   // Four overlapping sections describe the tapering body. Predict contacts before steering.
-  function separate(project) {
+  function separate(project, shiftLimit = 0) {
     for (let i = 0; i < fish.length - 1; i++) {
       const a = fish[i];
       for (let j = i + 1; j < fish.length; j++) {
@@ -308,7 +321,7 @@ export function createPondMotion(compact = false) {
           }
         if (!deepest) continue;
         if (project) {
-          const shift = deepest * 0.505;
+          const shift = Math.min(deepest * 0.505, shiftLimit);
           a.x += nx * shift;
           a.z += nz * shift;
           b.x -= nx * shift;
@@ -350,7 +363,8 @@ export function createPondMotion(compact = false) {
         f.mode === 'shade' || f.mode === 'rest' || f.mode === 'forage';
       if (gapToGoal < 0.2 && sheltering && !f.holding) {
         f.holding = true;
-        f.until = elapsed + between(1.4, f.mode === 'shade' ? 6.5 : 3.9);
+        f.holdHeading = f.heading;
+        f.until = elapsed + between(0.85, f.mode === 'shade' ? 4.8 : 2.8);
       }
       if (
         elapsed >= f.until ||
@@ -371,6 +385,7 @@ export function createPondMotion(compact = false) {
           Math.cos(f.partner.heading) * f.formation;
       }
       let feeding = false;
+      let startled = false;
       if (f.meal && f.meal.at + foodLifetime >= elapsed) {
         const m = f.meal;
         tx = m.x;
@@ -389,7 +404,11 @@ export function createPondMotion(compact = false) {
           if (index >= 0) feed.splice(index, 1);
           f.meal = null;
           f.peckAt = elapsed;
-          ring(mouthX, mouthZ, 0.56);
+          ring(mouthX, mouthZ, 0.44 + 0.35 * f.size, null, 'rise');
+          f.nextStroke = elapsed + between(0.32, 0.72);
+          // Swim through the bite before choosing another route.
+          tx = f.x + f.ux;
+          tz = f.z + f.uz;
           feeding = false;
         }
       } else if (
@@ -400,10 +419,20 @@ export function createPondMotion(compact = false) {
       ) {
         // A small shoal gives a moving shadow room; the surface-feeding carp
         // noses toward the same disturbance and the loaches stay on the bed.
-        const shy =
-          f.habitat === 'shoal' || f.habitat === 'reed' || f.habitat === 'eddy';
-        tx = shy ? f.x + (f.x - hovered.x) * 0.7 : hovered.x - f.ux * f.size;
-        tz = shy ? f.z + (f.z - hovered.z) * 0.7 : hovered.z - f.uz * f.size;
+        startled = f.wary && Math.hypot(f.x - hovered.x, f.z - hovered.z) < 0.8;
+        if (startled && elapsed - f.strokeAt > 0.9) f.nextStroke = elapsed;
+        if (f.wary) {
+          tx = f.x + (f.x - hovered.x) * 0.7;
+          tz = f.z + (f.z - hovered.z) * 0.7;
+        } else if (f.habitat === 'surface') {
+          tx = hovered.x - f.ux * f.size;
+          tz = hovered.z - f.uz * f.size;
+        }
+      }
+      const holding = f.holding && !feeding && !startled;
+      if (holding) {
+        tx = f.x + Math.cos(f.holdHeading);
+        tz = f.z + Math.sin(f.holdHeading);
       }
       let dx = tx - f.x,
         dz = tz - f.z;
@@ -421,51 +450,70 @@ export function createPondMotion(compact = false) {
         Math.max(0, Math.abs(forwardZ) - worldH * 0.438) *
         2.4;
       const error = Math.atan2(f.ux * dz - f.uz * dx, f.ux * dx + f.uz * dz);
-      const limit = (feeding ? 1.7 : 0.96) / (f.size * 0.35 + 0.67);
-      const targetYaw = clamp(error * 1.5, -limit, limit);
-      f.yaw +=
-        (targetYaw - f.yaw) * (1 - Math.exp(-dt * (feeding ? 3.9 : 2.35)));
+      const limit =
+        (feeding ? 1.95 : f.swift ? 1.65 : 1.23) / (0.76 + f.size * 0.68);
+      const targetYaw = clamp(error * (feeding ? 2.25 : 1.75), -limit, limit);
+      f.yaw = follow(f.yaw, targetYaw, dt, feeding || startled ? 5.2 : 3.15);
       f.heading += f.yaw * dt;
-      f.turn += (f.yaw / limit - f.turn) * (1 - Math.exp(-dt * 3.3));
-      f.bank += (-0.12 * f.turn - f.bank) * (1 - Math.exp(-dt * 2.7));
-      if (elapsed >= f.nextKick) {
-        f.drive = between(0.48, 1) * (f.holding && !feeding ? 0.44 : 1);
-        f.nextKick = elapsed + between(0.63, feeding ? 1.7 : 3.6) / f.gait;
+      f.turn = follow(f.turn, f.yaw / limit, dt, 5.2);
+      f.bank = follow(f.bank, -0.31 * f.turn, dt, 4.0);
+
+      // The fast power stroke is followed by a longer glide. Holding fish use
+      // mainly their pectoral fins and small tail corrections to stay in place.
+      const pecking = elapsed - f.peckAt < 0.27;
+      if (elapsed >= f.nextStroke) {
+        f.strokeAt = elapsed;
+        f.strokePower = holding ? between(0.12, 0.25) : between(0.58, 0.98);
+        f.nextStroke =
+          elapsed +
+          (holding
+            ? between(1.35, 2.8)
+            : feeding || startled
+              ? between(0.43, 0.81)
+              : f.swift
+                ? between(0.61, 1.46)
+                : between(0.9, 2.05)) /
+            f.gait;
       }
-      f.drive *= Math.exp(-dt * (f.holding ? 1.3 : 0.79));
+      const strokeAge = elapsed - f.strokeAt;
+      const stroke =
+        f.strokePower *
+        (1 - Math.exp(-strokeAge * 19)) *
+        Math.exp(-strokeAge * (f.swift ? 2.65 : 2.1));
       const effort = clamp(
-        0.075 + f.drive + 0.17 * Math.abs(f.turn) + (feeding ? 0.24 : 0),
-        0.06,
+        (holding ? 0.045 : 0.11) +
+          stroke * 1.46 +
+          Math.abs(f.turn) * 0.22 +
+          (feeding ? 0.16 : 0),
+        0.04,
         1
       );
-      f.effort += (effort - f.effort) * (1 - Math.exp(-dt * 3.7));
-      f.beatPhase += dt * (1.38 + 5.4 * f.effort) * f.gait;
-      f.bellyTurn += (f.turn - f.bellyTurn) * (1 - Math.exp(-dt * 3.3));
-      f.tailTurn += (f.bellyTurn - f.tailTurn) * (1 - Math.exp(-dt * 2.4));
-      const cruise =
-        ((f.holding && !feeding ? 0.018 : 0.18) +
-          f.effort * (f.holding && !feeding ? 0.075 : 0.49) +
-          (feeding ? 0.6 : 0)) *
-        f.gait *
-        f.brake;
-      const nearMouth = feeding
-        ? Math.hypot(tx - f.x - f.ux * f.size, tz - f.z - f.uz * f.size)
-        : 2;
-      const approach =
-        elapsed - f.peckAt < 0.31
-          ? 0.16
-          : feeding
-            ? clamp(0.32 + nearMouth * 0.64, 0.36, 1)
-            : 1;
-      const desired =
-        approach *
-        cruise *
-        (feeding ? clamp(1 - 0.32 * Math.abs(error), 0.3, 1) : 1) *
-        (1 - 0.31 * Math.abs(f.turn)) *
-        (0.93 + f.size * 0.12);
-      f.speed +=
-        (desired - f.speed) *
-        (1 - Math.exp(-dt * (desired > f.speed ? 1.18 : 0.68)));
+      f.effort = follow(f.effort, pecking ? 0.12 : effort, dt, 8.0);
+      f.beatPhase += dt * (1.62 + 10.6 * f.effort) * f.gait;
+      f.finPhase += dt * (holding || pecking ? 7.9 : 4.25 + 2.4 * f.effort);
+      f.bellyTurn = follow(f.bellyTurn, f.turn, dt, 5.9);
+      f.tailTurn = follow(f.tailTurn, f.bellyTurn, dt, 3.4);
+
+      const approach = feeding
+        ? clamp(0.28 + 1.12 * Math.max(0, goalDistance - f.size), 0.24, 1)
+        : 1;
+      const pace = holding
+        ? 0.016 + stroke * 0.27
+        : (f.swift ? 0.26 : 0.21) + (f.swift ? 1.46 : 1.25) * stroke;
+      const desired = pecking
+        ? 0.045
+        : (pace + (feeding ? 0.6 : startled ? 0.36 : 0)) *
+          approach *
+          f.gait *
+          f.brake *
+          (1 - 0.38 * Math.abs(f.turn)) *
+          (feeding ? clamp(1 - 0.28 * Math.abs(error), 0.26, 1) : 1);
+      f.speed = follow(
+        f.speed,
+        desired,
+        dt,
+        pecking ? 10 : desired > f.speed ? 4.7 : holding ? 3.2 : 1.62
+      );
       if (
         f.mode === 'rise' &&
         !feeding &&
@@ -477,22 +525,24 @@ export function createPondMotion(compact = false) {
         f.until = elapsed + between(0.6, 1.4);
       }
       const targetDepth = feeding ? 0.17 : f.targetDepth;
-      f.depth +=
-        (targetDepth - f.depth) * (1 - Math.exp(-dt * (feeding ? 1.3 : 0.63)));
-      f.x += Math.cos(f.heading) * f.speed * dt;
-      f.z += Math.sin(f.heading) * f.speed * dt;
+      f.depth = follow(f.depth, targetDepth, dt, feeding ? 1.65 : 0.58);
+      const lateral = Math.sin(f.beatPhase) * 0.14 * f.effort * f.size;
+      const current = 0.018 + 0.024 * (1 - f.depth);
+      f.x += (Math.cos(f.heading) * f.speed - f.uz * lateral + current) * dt;
+      f.z += (Math.sin(f.heading) * f.speed + f.ux * lateral) * dt;
       f.x = clamp(f.x, -worldW * 0.48, worldW * 0.48);
       f.z = clamp(f.z, -worldH * 0.48, worldH * 0.48);
       if (
         f.size > 0.12 &&
         elapsed > f.wakeAt &&
-        f.depth < 0.4 &&
-        f.effort > 0.54
+        f.depth < 0.37 &&
+        f.speed > 0.42 &&
+        f.effort > 0.43
       ) {
         ring(
-          f.x - 1.1 * f.size * f.ux,
-          f.z - 1.1 * f.size * f.uz,
-          0.18 + 0.3 * f.effort,
+          f.x - 1.38 * f.size * f.ux,
+          f.z - 1.38 * f.size * f.uz,
+          0.16 + 0.25 * clamp(f.speed, 0, 1) + 0.21 * f.effort,
           f.heading,
           'wake'
         );
@@ -500,8 +550,9 @@ export function createPondMotion(compact = false) {
       }
       pose(f);
     }
-    separate(true);
-    separate(true);
+    const shiftLimit = dt * 1.12;
+    separate(true, shiftLimit);
+    separate(true, shiftLimit);
   }
   return {
     fish,

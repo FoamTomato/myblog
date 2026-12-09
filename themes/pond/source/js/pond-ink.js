@@ -317,17 +317,18 @@ export function createFishBrush(f) {
 function tail(ctx, f, fin, bend, detail) {
   const base = bend(-1.0),
     tip = bend(-1.72);
+  const spread = 0.23 + f.effort * 0.13;
   for (const side of [-1, 1]) {
-    const lift = Math.cos(f.beatPhase - 1.55) * 0.046 * side;
+    const lift = Math.cos(f.beatPhase - 1.55) * 0.062 * side;
     const end = -1.03 - (0.59 + side * 0.055) * f.tailLength,
-      endY = tip + side * (0.305 + lift);
+      endY = tip + side * (spread + lift);
     ctx.beginPath();
     ctx.moveTo(-0.91, base + side * 0.054);
     ctx.bezierCurveTo(
       -1.2,
       base + side * 0.12,
       -1.39,
-      tip + side * 0.313,
+      tip + side * (spread + 0.032),
       end,
       endY
     );
@@ -353,7 +354,7 @@ function tail(ctx, f, fin, bend, detail) {
         -1.34,
         base + (tip - base) * 0.52 + side * (0.046 + t * 0.099),
         end + 0.075 * (1 - t),
-        tip + side * (0.07 + t * 0.212)
+        tip + side * (0.028 + t * spread * 0.91)
       );
       ctx.stroke();
     }
@@ -363,9 +364,10 @@ function tail(ctx, f, fin, bend, detail) {
 function pairedFin(ctx, f, fin, side, pectoral, detail) {
   const root = pectoral ? 0.37 : -0.33,
     span = pectoral ? 0.385 : 0.2;
-  const phase = f.beatPhase * (pectoral ? 0.54 : 0.47) + f.phase + side * 0.45;
-  const fan = 0.76 + 0.19 * Math.sin(phase) + side * f.bellyTurn * 0.12;
-  const sweep = -0.33 - 0.07 * Math.cos(phase) - Math.min(0.1, f.effort * 0.12);
+  const phase = f.finPhase * (pectoral ? 1 : 0.63) + f.phase + side * 0.63;
+  const open = (1 + Math.sin(phase)) * 0.5;
+  const fan = 0.5 + open * 0.36 + side * f.turn * 0.22;
+  const sweep = -0.24 - (1 - open) * 0.16 - f.effort * 0.13;
   const x = root + sweep * (pectoral ? 1 : 0.66),
     y = side * (0.19 + span * fan);
   ctx.beginPath();
@@ -408,21 +410,25 @@ export function drawInkFish(ctx, f, brush, x, y, unit, time, dark) {
   const size = f.size * unit,
     { plate, shade, palette } = brush,
     detail = size > 19;
-  const amplitude = (f.style === 'loach' ? 1.8 : 1) * (0.175 + 0.36 * f.effort),
+  const amplitude = (f.style === 'loach' ? 1.72 : 1) * (0.08 + 0.55 * f.effort),
     phase = f.beatPhase;
   function bend(pos) {
-    const t = Math.max(0, (0.51 - pos) / 2.2),
-      s = t * t;
+    const t = Math.max(0, (0.47 - pos) / 2.18),
+      s = t * (0.23 + 0.77 * t);
     return (
-      amplitude * s * Math.sin(phase - t * 2.8) -
-      s * (0.62 * f.bellyTurn + 0.31 * f.tailTurn * t)
+      amplitude * s * Math.sin(phase - t * 3.18) -
+      s * (0.54 * f.bellyTurn + 0.37 * f.tailTurn * t)
     );
   }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(f.heading);
-  ctx.scale(size, size * f.girth);
   const depth = f.depth;
+  const projection = 1.03 - depth * 0.09;
+  ctx.scale(
+    size * projection,
+    size * f.girth * projection * (1 - 0.28 * Math.abs(f.bank))
+  );
   ctx.globalAlpha = (dark ? 0.12 : 0.09) + depth * 0.08;
   ctx.drawImage(
     shade,
