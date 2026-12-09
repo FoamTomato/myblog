@@ -9,6 +9,7 @@ set -euo pipefail
 
 HOST="${DEPLOY_HOST:-117.72.182.195}"
 TARGET="/var/lib/docker/volumes/opt_hexo-public/_data/"
+HOME_SYNC="/opt/miaomiao-intelligence/current/scripts/sync-blog-home.py"
 BAIDU_SYNC="/opt/miaomiao-intelligence/current/scripts/sync-blog-baidu-sitemap.py"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -38,12 +39,15 @@ fi
 
 echo "==> rsync public/ -> root@${HOST}:${TARGET}"
 test -s public/baidusitemap.xml
-ssh -o ConnectTimeout=15 "root@${HOST}" "test -r '$BAIDU_SYNC'"
+ssh -o ConnectTimeout=15 "root@${HOST}" "test -r '$BAIDU_SYNC' && test -r '$HOME_SYNC'"
 rsync -az --delete \
+  --exclude='/index.html' --exclude='/.pond-home-*' \
   --exclude='/zh/' --exclude='/en/' --exclude='/zh-hant/' --exclude='/briefings/' --exclude='/sitemap-briefings.xml' \
   --exclude='/baidusitemap.xml' --exclude='/.baidusitemap-*' \
   -e "ssh -o ConnectTimeout=15" \
   public/ "root@${HOST}:${TARGET}"
+ssh -o ConnectTimeout=15 "root@${HOST}" \
+  "/usr/bin/python3 '$HOME_SYNC' '$TARGET' --template-stdin" < public/index.html
 ssh -o ConnectTimeout=15 "root@${HOST}" \
   "/usr/bin/python3 '$BAIDU_SYNC' '$TARGET' --base-stdin" < public/baidusitemap.xml
 

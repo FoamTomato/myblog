@@ -78,15 +78,19 @@ jobs:
           HOST: ${{ secrets.DEPLOY_HOST }}
         run: |
           set -euo pipefail
+          home_sync=/opt/miaomiao-intelligence/current/scripts/sync-blog-home.py
           baidu_sync=/opt/miaomiao-intelligence/current/scripts/sync-blog-baidu-sitemap.py
           public_root=/var/lib/docker/volumes/opt_hexo-public/_data/
           test -s public/baidusitemap.xml
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@${HOST}" "test -r '$baidu_sync'"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@${HOST}" "test -r '$baidu_sync' && test -r '$home_sync'"
           rsync -az --delete \
+            --exclude='/index.html' --exclude='/.pond-home-*' \
             --exclude='/zh/' --exclude='/en/' --exclude='/zh-hant/' --exclude='/briefings/' --exclude='/sitemap-briefings.xml' \
             --exclude='/baidusitemap.xml' --exclude='/.baidusitemap-*' \
             -e "ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes" \
             public/ "root@${HOST}:$public_root"
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@${HOST}" \
+            "/usr/bin/python3 '$home_sync' '$public_root' --template-stdin" < public/index.html
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@${HOST}" \
             "/usr/bin/python3 '$baidu_sync' '$public_root' --base-stdin" < public/baidusitemap.xml
           echo "Deployed. Verifying..."

@@ -2,50 +2,60 @@
   const pond = document.querySelector('[data-pond-scene]');
   if (!pond) return;
 
+  const daily = pond.querySelector('.pond-daily');
+  const editionDate = daily.querySelector('[data-brief-field="date"]');
+  let lastBriefCheck = 0;
+  let checkingBrief = false;
+
   async function showLatestBriefing() {
-    const daily = document.querySelector('.pond-daily');
-    if (!daily) return;
+    // An open tab and a restored history entry can outlive the daily publication.
+    if (document.hidden || checkingBrief || Date.now() - lastBriefCheck < 300000)
+      return;
+    checkingBrief = true;
+    lastBriefCheck = Date.now();
     try {
       const response = await fetch('/briefings/latest.json', {
         credentials: 'same-origin',
+        cache: 'no-cache',
       });
       if (!response.ok || new URL(response.url).origin !== location.origin)
         return;
       const issue = await response.json();
       if (
         !issue ||
-        typeof issue.url !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(issue.date) ||
+        issue.date < editionDate.dateTime ||
         typeof issue.title !== 'string' ||
-        !issue.title.trim()
-      )
-        return;
+        !issue.title.trim() ||
+        typeof issue.summary !== 'string' ||
+        !issue.summary.trim() ||
+        typeof issue.url !== 'string'
+      ) return;
       const url = new URL(issue.url, location.origin);
-      if (
-        url.origin !== location.origin ||
-        !url.pathname.startsWith('/zh/daily/')
-      )
-        return;
-      const title = daily.querySelector('.pond-daily-title');
-      title.textContent = issue.title;
-      title.href = url.href;
-      daily.querySelector('.pond-daily-link').href = url.href;
-      if (typeof issue.summary === 'string' && issue.summary.trim()) {
-        daily.querySelector('.pond-daily-summary').textContent = issue.summary;
-      }
-      if (
-        typeof issue.date === 'string' &&
-        /^\d{4}-\d{2}-\d{2}$/.test(issue.date)
-      ) {
-        const date = daily.querySelector('time');
-        date.dateTime = issue.date;
-        date.textContent = issue.date.replaceAll('-', '.');
-        date.hidden = false;
-      }
+      const canonical = daily.ownerDocument.querySelector('link[rel="canonical"]');
+      const publicationOrigin = canonical ? new URL(canonical.href).origin : location.origin;
+      if ((url.origin !== location.origin && url.origin !== publicationOrigin) ||
+          url.pathname !== '/zh/daily/' + issue.date + '-ai-tech-digest/') return;
+
+      const title = daily.querySelector('[data-brief-field="title"]');
+      const summary = issue.summary.trim();
+      const firstSentence = summary.match(/^[\s\S]*?[。！？]+[”’」』】）》]*/);
+      title.textContent = issue.title.trim();
+      title.setAttribute('href', url.pathname);
+      daily.querySelector('[data-brief-field="link"]').setAttribute('href', url.pathname);
+      daily.querySelector('[data-brief-field="summary"]').textContent = firstSentence ? firstSentence[0] : summary;
+      editionDate.dateTime = issue.date;
+      editionDate.textContent = issue.date.replaceAll('-', '.');
     } catch {
-      // The server-rendered link still opens the briefing archive.
+      // The static home page already contains the most recently published issue.
+    } finally {
+      checkingBrief = false;
     }
   }
   showLatestBriefing();
+  window.setInterval(showLatestBriefing, 15 * 60 * 1000);
+  window.addEventListener('pageshow', showLatestBriefing);
+  document.addEventListener('visibilitychange', showLatestBriefing);
 
   const preference = matchMedia('(prefers-reduced-motion: reduce)');
   const media = pond.querySelector('.pond-scene-media');
@@ -212,7 +222,7 @@
       if (
         e.isPrimary &&
         e.button === 0 &&
-        !e.target.closest('button,a,input,.pond-home-reading')
+        !e.target.closest('button,a,input,.pond-daily,.pond-home-posts')
       )
         press = { id: e.pointerId, x: e.clientX, y: e.clientY };
     },
@@ -235,7 +245,7 @@
         !down ||
         e.pointerId !== down.id ||
         Math.hypot(e.clientX - down.x, e.clientY - down.y) > 11 ||
-        e.target.closest('button,a,input,.pond-home-reading')
+        e.target.closest('button,a,input,.pond-daily,.pond-home-posts')
       )
         return;
       const r = media.getBoundingClientRect();
@@ -250,6 +260,10 @@
     'pointermove',
     (e) => {
       if (!running || e.pointerType !== 'mouse') return;
+      if (e.target.closest('.pond-daily,.pond-home-posts')) {
+        motion.hover(null);
+        return;
+      }
       const r = media.getBoundingClientRect();
       motion.hover(
         (e.clientX - r.left) / r.width,
