@@ -63,6 +63,7 @@ jobs:
           npm ci || npm install
           npx hexo clean
           npx hexo generate
+          python3 tools/check_search_links.py --public public
 
       - name: Setup SSH deploy key
         if: steps.sync.outputs.changed == '1' || inputs.force_publish == true
@@ -94,6 +95,7 @@ jobs:
           ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes "root@${HOST}" \
             "/usr/bin/python3 '$baidu_sync' '$public_root' --base-stdin" < public/baidusitemap.xml
           echo "Deployed. Verifying..."
+          python3 tools/check_search_links.py --live
           curl -sI --max-time 20 https://xiaohang.site/sitemap.xml | head -1
 
       - name: Push new URLs to Baidu (主动推送)

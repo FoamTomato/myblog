@@ -11,6 +11,9 @@ const related = new Map();
 for(const term of tags){for(const post of term.posts.toArray()){if(!adjacent.has(post.path)){const item=related.get(post.path)||{post,weight:0};item.weight++;related.set(post.path,item);}}}
 const recommended = [...related.values()].sort((a,b)=>b.weight-a.weight || b.post.date.valueOf()-a.post.date.valueOf()).slice(0,3);
 const shareUrl=encodeURIComponent(page.permalink),shareTitle=encodeURIComponent(page.title);
+const crawlGuide = path.replace(/^\/+/, '').replace(/index\.html$/, '') === 'notes/hexo-blog-seo-bing-indexnow-practice/'
+  ? (site.data.search_case_studies || []).find(study => study.key === 'search-console-guide')?.editions.zh
+  : null;
 %>
 <article class="pond-subpage pond-reading">
   <header class="reading-header">
@@ -26,7 +29,12 @@ const shareUrl=encodeURIComponent(page.permalink),shareTitle=encodeURIComponent(
       </aside>
     <% } %>
     <div class="reading-column">
-      <div class="reading-body" id="article-body"><%- page.content %></div>
+      <div class="reading-body" id="article-body">
+        <%- page.content %>
+        <% if (crawlGuide) { %>
+          <p>遇到 Google Search Console 显示「已发现，尚未收录」时，可以按<a href="https://news.xiaohang.site<%= crawlGuide.path %>">这份抓取与收录排查指南</a>对照服务器日志和末次抓取记录。</p>
+        <% } %>
+      </div>
       <footer class="reading-colophon">
         <% if(tags.length){ %><nav class="reading-tags" aria-label="本文标签"><% tags.forEach(t=>{ %><a href="<%= url_for(t.path) %>"><span aria-hidden="true">#</span><%= t.name %></a><% }); %></nav><% } %>
         <div class="reading-credits"><a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="license">CC BY-NC-SA 4.0</a>

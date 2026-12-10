@@ -41,6 +41,20 @@
             </article></li>
           <% }); %>
           </ol>
+          <% const studies = site.data.search_case_studies || []; if (studies.length) { %>
+          <details class="pond-home-studies" data-search-case-links>
+            <summary>GEO 与 SEO 精选</summary>
+            <ul class="pond-home-study-list">
+              <% studies.forEach(function(study) { %>
+              <li>
+                <a href="https://news.xiaohang.site<%= study.editions.zh.path %>"><%= study.editions.zh.title %></a>
+                <a lang="zh-Hant" hreflang="zh-Hant" aria-label="<%= study.editions['zh-hant'].title %>" href="https://news.xiaohang.site<%= study.editions['zh-hant'].path %>">繁體</a>
+                <a lang="en" hreflang="en" aria-label="<%= study.editions.en.title %>" href="https://news.xiaohang.site<%= study.editions.en.path %>">English</a>
+              </li>
+              <% }); %>
+            </ul>
+          </details>
+          <% } %>
         </section>
       </div>
       <div class="pond-scene-tools">

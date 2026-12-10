@@ -36,6 +36,7 @@ if [ -n "$empty_html" ]; then
   echo "$empty_html"
   exit 1
 fi
+python3 tools/check_search_links.py --public public
 
 echo "==> rsync public/ -> root@${HOST}:${TARGET}"
 test -s public/baidusitemap.xml
@@ -52,5 +53,6 @@ ssh -o ConnectTimeout=15 "root@${HOST}" \
   "/usr/bin/python3 '$BAIDU_SYNC' '$TARGET' --base-stdin" < public/baidusitemap.xml
 
 echo "==> verify live"
+python3 tools/check_search_links.py --live
 curl -sI "https://xiaohang.site/?_cb=$(date +%s)" | grep -i last-modified || true
 echo "Done."

@@ -114,6 +114,12 @@
   color: var(--ink); font: 630 clamp(1.02rem,1.26vw,1.28rem)/1.42 var(--serif);
   letter-spacing: -.013em; overflow-wrap: anywhere;
 }
+.pond-home-studies { margin-top: .65rem; font-size: .83rem; color: var(--tide); }
+.pond-home-studies summary { cursor: pointer; width: fit-content; padding-block: .35rem; font-weight: 650; }
+.pond-home-study-list { list-style: none; margin: .2rem 0 0; padding: 0; display: grid; gap: .55rem; }
+.pond-home-study-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .12rem .65rem; }
+.pond-home-study-list li > :first-child { color: var(--ink); overflow-wrap: anywhere; }
+.pond-home-study-list a[hreflang] { font-size: .76rem; }
 .pond-scene-tools {
   position: absolute; inset: auto calc((100% - var(--shell-width)) / 2) 17px auto; display: flex; gap: 7px; align-items: center;
 }
